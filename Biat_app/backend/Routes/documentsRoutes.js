@@ -6,7 +6,7 @@ const fs = require('fs');
 const jwt = require('jsonwebtoken');
 
 const router = express.Router();
-const JWT_SECRET = 'neuro_science_secret_key_2024';
+const { JWT_SECRET } = require('../config');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DOCS_DIR = path.join(__dirname, '..', 'uploads', 'documents');

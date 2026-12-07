@@ -10,7 +10,7 @@
 
 export const USE_MOCK = String(import.meta.env.VITE_USE_MOCK ?? 'true') === 'true';
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000';
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 // Enveloppe fetch : gère token, JSON, erreurs lisibles.
 export async function http(path, { method = 'GET', body, headers = {}, isForm = false } = {}) {

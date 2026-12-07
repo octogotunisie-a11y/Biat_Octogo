@@ -5,7 +5,7 @@ const fs = require('fs');
 const jwt = require('jsonwebtoken');
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const { PORT } = require('./config');
 
 // ==================== CONFIG ====================
 app.use(cors({
@@ -21,7 +21,7 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-const JWT_SECRET = 'neuro_science_secret_key_2024';
+const { JWT_SECRET } = require('./config');
 
 // ==================== DOSSIERS ====================
 const dataDir = path.join(__dirname, 'data');
@@ -381,7 +381,7 @@ app.get('/api/admin/activities', authenticateToken, (req, res) => {
 
 // Documents
 try {
-    const documentsRoutes = require('./routes/documentsRoutes');
+    const documentsRoutes = require('./Routes/documentsRoutes');
     app.use('/api/documents', documentsRoutes);
     console.log('✅ Module Documents chargé');
 } catch (e) {
@@ -390,7 +390,7 @@ try {
 
 // Participants
 try {
-    const participantsRoutes = require('./routes/participantsRoutes');
+    const participantsRoutes = require('./Routes/participantsRoutes');
     app.use('/api/participants', participantsRoutes);
     console.log('✅ Module Participants chargé');
 } catch (e) {
@@ -399,7 +399,7 @@ try {
 
 // Programmes
 try {
-    const programmesRoutes = require('./routes/programmesRoutes');
+    const programmesRoutes = require('./Routes/programmeRoutes');
     app.use('/api/programmes', programmesRoutes);
     console.log('✅ Module Programmes chargé');
 } catch (e) {
@@ -408,7 +408,7 @@ try {
 
 // Formations
 try {
-    const formationsRoutes = require('./routes/formationsRoutes');
+    const formationsRoutes = require('./Routes/formationsRoutes');
     app.use('/api/formations', formationsRoutes);
     console.log('✅ Module Formations chargé');
 } catch (e) {
@@ -417,7 +417,7 @@ try {
 
 // ==================== GÉNÉRATION DE PROGRAMME (IA simulation) ====================
 try {
-    const generationRoutes = require('./routes/generationRoutes');
+    const generationRoutes = require('./Routes/generationRoutes');
     app.use('/api/generation', generationRoutes);
     console.log('✅ Module Génération de Programme chargé');
 } catch (e) {
@@ -432,28 +432,28 @@ app.get('/api/test', (req, res) => {
 
 // Groupes
 try {
-    const groupesRoutes = require('./routes/groupesRoutes');
+    const groupesRoutes = require('./Routes/groupesRoutes');
     app.use('/api/groupes', groupesRoutes);
     console.log('✅ Module Groupes chargé');
 } catch (e) { console.error('⚠ Groupes NON chargé:', e.message); }
 
 // Agenda
 try {
-    const agendaRoutes = require('./routes/agendaRoutes');
+    const agendaRoutes = require('./Routes/agendaRoutes');
     app.use('/api/agenda', agendaRoutes);
     console.log('✅ Module Agenda chargé');
 } catch (e) { console.error('⚠ Agenda NON chargé:', e.message); }
 
 // Emails (SMTP)
 try {
-    const emailsRoutes = require('./routes/emailsRoutes');
+    const emailsRoutes = require('./Routes/emailsRoutes');
     app.use('/api/emails', emailsRoutes);
     console.log('✅ Module Emails chargé');
 } catch (e) { console.error('⚠ Emails NON chargé:', e.message); }
 
 // Notifications
 try {
-    const notificationsRoutes = require('./routes/notificationsRoutes');
+    const notificationsRoutes = require('./Routes/notificationsRoutes');
     app.use('/api/notifications', notificationsRoutes);
     console.log('✅ Module Notifications chargé');
 } catch (e) { console.error('⚠ Notifications NON chargé:', e.message); }

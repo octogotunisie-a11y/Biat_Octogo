@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = 'neuro_science_secret_key_2024';
+const { JWT_SECRET } = require('../config');
 
 // Chemin vers users.json
 const usersFilePath = path.join(__dirname, '..', 'data', 'users.json');

@@ -19,7 +19,7 @@ export const useAuth = () => {
 const HOST = (window.location.hostname === 'localhost' || window.location.hostname === '::1' || window.location.hostname === '')
   ? '127.0.0.1'
   : window.location.hostname;
-const API = `${window.location.protocol}//${HOST}:5000/api`;
+const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api`;
 const TIMEOUT_MS = 12000;
 const log = (...a) => console.log('%c[AUTH]', 'color:#7C3AED;font-weight:bold', ...a);
 

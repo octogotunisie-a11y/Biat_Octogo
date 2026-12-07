@@ -127,13 +127,13 @@ const DashboardClient = () => {
       if (!token) { handleLogout(); return; }
 
       const [profileRes, devisRes, usersRes] = await Promise.all([
-        fetch('http://127.0.0.1:5000/api/users/me', {
+        fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/users/me`, {
           headers: { Authorization: `Bearer ${token}` }
         }).catch(() => null),
-        fetch('http://127.0.0.1:5000/api/devis/mes-devis', {
+        fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/devis/mes-devis`, {
           headers: { Authorization: `Bearer ${token}` }
         }).catch(() => null),
-        fetch('http://127.0.0.1:5000/api/users', {
+        fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/users`, {
           headers: { Authorization: `Bearer ${token}` }
         }).catch(() => null)
       ]);
@@ -174,7 +174,7 @@ const DashboardClient = () => {
       participants: 1, duree: 1, uniteDuree: 'jours', lieu: '', datePrevue: '',
       message: '', contactPhone: u?.phone || '', devise: 'TND'
     });
-    fetch('http://127.0.0.1:5000/api/services/all')
+    fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/services/all`)
       .then(r => r.ok ? r.json() : { services: {} })
       .then(d => setServices(d.services || {}))
       .catch(() => {});
@@ -190,7 +190,7 @@ const DashboardClient = () => {
     setDevisState(s => ({ ...s, submitting: true }));
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('http://127.0.0.1:5000/api/devis/demander', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/devis/demander`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(devisForm)
@@ -214,7 +214,7 @@ const DashboardClient = () => {
     if (!window.confirm('Supprimer cette demande de devis ?')) return;
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://127.0.0.1:5000/api/devis/${id}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/devis/${id}`, {
         method: 'DELETE', headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
@@ -235,7 +235,7 @@ const DashboardClient = () => {
     setDevisState(s => ({ ...s, sendingComment: true }));
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://127.0.0.1:5000/api/devis/${devisState.selected.id}/comments`, {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/devis/${devisState.selected.id}/comments`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ content: devisState.newComment, isFromClient: true })
@@ -243,7 +243,7 @@ const DashboardClient = () => {
       if (res.ok) {
         notify('success', 'Message envoyé.');
         setDevisState(s => ({ ...s, newComment: '' }));
-        const r = await fetch(`http://127.0.0.1:5000/api/devis/${devisState.selected.id}`, {
+        const r = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/devis/${devisState.selected.id}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (r.ok) {
@@ -265,7 +265,7 @@ const DashboardClient = () => {
     e.preventDefault();
     try {
       const token = localStorage.getItem('token');
-      const r = await fetch('http://127.0.0.1:5000/api/users/me', {
+      const r = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/users/me`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(editProfileForm)

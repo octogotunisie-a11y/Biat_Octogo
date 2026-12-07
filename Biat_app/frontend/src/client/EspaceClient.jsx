@@ -31,7 +31,7 @@ const T = {
   shadowLg: '0 12px 28px -8px rgb(15 23 42 / 0.12)'
 };
 
-const API = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000';
+const API = import.meta.env.VITE_API_BASE_URL || '';
 const EXT_ACCEPTEES = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.txt', '.md', '.csv'];
 const MAX_SIZE_MB = 10;
 const CATEGORIES = ['Bilan stratégique', 'Organigramme', 'Effectif', 'Fiches de poste', 'Plan de formation', 'Compte-rendu', 'Support', 'Autre'];

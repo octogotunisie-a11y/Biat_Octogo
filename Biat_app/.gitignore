@@ -7,3 +7,11 @@ dist/
 build/
 .env
 frontend/src/pdfs/
+
+# Artefacts de build et caches
+frontend/.next/
+*.timestamp-*.mjs
+
+# Variables d'environnement locales
+backend/.env
+frontend/.env

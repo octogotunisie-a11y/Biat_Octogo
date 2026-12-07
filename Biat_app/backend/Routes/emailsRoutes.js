@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 
 const router = express.Router();
-const JWT_SECRET = 'neuro_science_secret_key_2024';
+const { JWT_SECRET } = require('../config');
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'emails.json');
 
