@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useAuth } from '../../AuthContext.jsx'
+import {
+  Menu, Search, Bell, ChevronDown, User, Settings, LogOut,
+  Home, ShieldCheck
+} from 'lucide-react'
+
+const C = {
+  navy: '#0A1F44',
+  blue: '#1B3A6B',
+  blueLight: '#E8EEF7',
+  orange: '#E85D25',
+  orangeDark: '#C94A18',
+  white: '#FFFFFF',
+  gray50: '#F7F9FC',
+  text: '#2A3441',
+  muted: '#5A6779',
+  border: '#DCE3EC',
+  danger: '#C0392B',
+}
+
+// Mappe les routes aux titres de page
+const PAGE_TITLES = {
+  '/admin': 'Tableau de bord',
+  '/admin/documents': 'Documents',
+  '/admin/participants': 'Participants',
+  '/admin/groupes': 'Groupes',
+  '/admin/programmes': 'Programmes',
+  '/admin/generation': 'Génération de programmes',
+  '/admin/formations': 'Formations & sessions',
+  '/admin/agenda': 'Agenda',
+  '/admin/emails': 'Emails',
+  '/admin/documents-admin': 'Documents administratifs',
+  '/admin/rapports': 'Rapports & statistiques',
+  '/admin/notifications': 'Notifications',
+  '/admin/activity': "Journal d'activité",
+  '/admin/users': 'Utilisateurs & permissions',
+  '/admin/settings': 'Paramètres',
+}
+
+const AdminNavbar = ({ onToggleMobile }) => {
+  const { user, logout } = useAuth()
+  const location = useLocation()
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [search, setSearch] = useState('')
+
+  const title = PAGE_TITLES[location.pathname] || 'Administration'
+
+  useEffect(() => {
+    setUserMenuOpen(false)
+    setNotifOpen(false)
+  }, [location.pathname])
+
+  const handleLogout = () => { logout(); window.location.href = '/' }
+
+  return (
+    <header style={{
+      position: 'sticky', top: 0, zIndex: 50,
+      background: C.white,
+      borderBottom: `1px solid ${C.border}`,
+      height: 64,
+      display: 'flex', alignItems: 'center',
+      padding: '0 16px',
+      gap: 12,
+    }}>
+      {/* Toggle mobile */}
+      <button
+        onClick={onToggleMobile}
+        className="admin-navbar-burger"
+        style={{
+          display: 'none',
+          background: 'transparent', border: 'none',
+          color: C.navy, cursor: 'pointer', padding: 8,
+        }}
+      >
+        <Menu size={22} />
+      </button>
+
+      {/* Titre page */}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 10,
+        flexShrink: 0,
+      }}>
+        <div style={{
+          width: 32, height: 32, borderRadius: 9,
+          background: C.blueLight, color: C.blue,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <ShieldCheck size={16} />
+        </div>
+        <h1 style={{
+          fontSize: '1rem', fontWeight: 700, color: C.navy,
+          margin: 0, letterSpacing: '-0.01em',
+          whiteSpace: 'nowrap',
+        }} className="admin-page-title">
+          {title}
+        </h1>
+      </div>
+
+      {/* Barre de recherche */}
+      <div style={{
+        flex: 1, maxWidth: 480, position: 'relative',
+        display: 'flex', justifyContent: 'center',
+      }} className="admin-search-wrap">
+        <div style={{
+          position: 'relative', width: '100%', maxWidth: 400,
+        }}>
+          <Search size={16} style={{
+            position: 'absolute', left: 12, top: '50%',
+            transform: 'translateY(-50%)', color: C.muted,
+          }} />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Rechercher participants, formations, documents…"
+            style={{
+              width: '100%',
+              padding: '9px 14px 9px 38px',
+              border: `1.5px solid ${C.border}`,
+              borderRadius: 9,
+              fontSize: '0.88rem',
+              color: C.text,
+              background: C.gray50,
+              outline: 'none',
+              fontFamily: 'inherit',
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+        {/* Retour au site */}
+        <Link
+          to="/"
+          title="Retour au site"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            width: 38, height: 38, borderRadius: 9,
+            background: 'transparent', color: C.muted,
+            textDecoration: 'none',
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = C.gray50 }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+        >
+          <Home size={18} />
+        </Link>
+
+        {/* Notifications */}
+        <div style={{ position: 'relative' }}>
+          <button
+            onClick={() => { setNotifOpen((v) => !v); setUserMenuOpen(false) }}
+            title="Notifications"
+            style={{
+              position: 'relative',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              width: 38, height: 38, borderRadius: 9,
+              background: notifOpen ? C.gray50 : 'transparent',
+              border: 'none', color: C.muted, cursor: 'pointer',
+            }}
+          >
+            <Bell size={18} />
+            <span style={{
+              position: 'absolute', top: 8, right: 8,
+              width: 7, height: 7, borderRadius: '50%',
+              background: C.orange,
+            }} />
+          </button>
+
+          {notifOpen && (
+            <div style={{
+              position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+              width: 320, background: C.white,
+              border: `1px solid ${C.border}`, borderRadius: 12,
+              boxShadow: '0 12px 32px rgba(10,31,68,0.15)',
+              padding: '12px 0', zIndex: 100,
+            }}>
+              <div style={{
+                padding: '4px 16px 10px', borderBottom: `1px solid ${C.border}`,
+                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+              }}>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: C.navy }}>
+                  Notifications
+                </span>
+                <span style={{
+                  fontSize: '0.7rem', fontWeight: 600, color: C.orange,
+                  textDecoration: 'none', cursor: 'pointer',
+                }}>
+                  Tout marquer lu
+                </span>
+              </div>
+              <div style={{ padding: '16px', textAlign: 'center', color: C.muted, fontSize: '0.85rem' }}>
+                Aucune notification
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Profil */}
+        <div style={{ position: 'relative', marginLeft: 4 }}>
+          <button
+            onClick={() => { setUserMenuOpen((v) => !v); setNotifOpen(false) }}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              padding: '5px 10px 5px 5px', borderRadius: 999,
+              border: `1px solid ${C.border}`,
+              background: C.white, cursor: 'pointer',
+            }}
+          >
+            <div style={{
+              width: 30, height: 30, borderRadius: '50%',
+              background: C.orange, color: C.white,
+              fontWeight: 700, fontSize: 11,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              {(user?.name || 'A').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
+            </div>
+            <span style={{
+              fontSize: '0.85rem', fontWeight: 600, color: C.navy,
+              maxWidth: 100, overflow: 'hidden', textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }} className="admin-profile-name">
+              {(user?.name || '').split(' ')[0] || 'Admin'}
+            </span>
+            <ChevronDown size={14} color={C.muted} />
+          </button>
+
+          {userMenuOpen && (
+            <div style={{
+              position: 'absolute', top: 'calc(100% + 8px)', right: 0,
+              width: 240, background: C.white,
+              border: `1px solid ${C.border}`, borderRadius: 12,
+              boxShadow: '0 12px 32px rgba(10,31,68,0.15)',
+              padding: 8, zIndex: 100,
+            }}>
+              <div style={{
+                padding: '8px 12px 12px', borderBottom: `1px solid ${C.border}`,
+                marginBottom: 6,
+              }}>
+                <div style={{ fontSize: '0.88rem', fontWeight: 700, color: C.navy }}>
+                  {user?.name || 'Administrateur'}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {user?.email || ''}
+                </div>
+              </div>
+              <Link to="/admin/settings" style={menuItemStyle}>
+                <User size={16} /> Mon profil
+              </Link>
+              <Link to="/admin/settings" style={menuItemStyle}>
+                <Settings size={16} /> Paramètres
+              </Link>
+              <div style={{ height: 1, background: C.border, margin: '6px 0' }} />
+              <button
+                onClick={handleLogout}
+                style={{ ...menuItemStyle, color: C.danger, width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = '#FEF2F2' }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+              >
+                <LogOut size={16} /> Déconnexion
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <style>{`
+        @media (max-width: 900px) {
+          .admin-navbar-burger { display: flex !important; }
+          .admin-page-title { display: none; }
+          .admin-search-wrap { display: none; }
+          .admin-profile-name { display: none; }
+        }
+      `}</style>
+    </header>
+  )
+}
+
+const menuItemStyle = {
+  display: 'flex', alignItems: 'center', gap: 10,
+  padding: '9px 12px', borderRadius: 8,
+  textDecoration: 'none', color: C.text,
+  fontSize: '0.85rem', fontWeight: 500,
+  cursor: 'pointer',
+  transition: 'background .15s ease',
+}
+
+export default AdminNavbar

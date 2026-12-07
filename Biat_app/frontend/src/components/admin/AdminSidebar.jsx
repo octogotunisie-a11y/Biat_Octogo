@@ -1,0 +1,313 @@
+import React from 'react'
+import { NavLink, Link } from 'react-router-dom'
+import { useAuth } from '../../AuthContext.jsx'
+import {
+  LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
+  GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
+  Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
+  LogOut, X
+} from 'lucide-react'
+
+const C = {
+  navy: '#0A1F44',
+  navyDark: '#061530',
+  blue: '#1B3A6B',
+  blueLight: '#E8EEF7',
+  orange: '#E85D25',
+  gold: '#C9A227',
+  white: '#FFFFFF',
+  text: '#2A3441',
+  muted: '#5A6779',
+  border: 'rgba(255,255,255,0.1)',
+}
+
+const NAV_GROUPS = [
+  {
+    label: 'Pilotage',
+    items: [
+      { to: '/admin', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
+      { to: '/admin/rapports', label: 'Rapports & statistiques', icon: BarChart3 },
+    ],
+  },
+  {
+    label: 'Ressources',
+    items: [
+      { to: '/admin/documents', label: 'Documents', icon: FileText },
+      { to: '/admin/participants', label: 'Participants', icon: Users },
+      { to: '/admin/groupes', label: 'Groupes', icon: Layers },
+      { to: '/admin/programmes', label: 'Programmes', icon: BookOpen },
+      { to: '/admin/generation', label: 'Génération', icon: Sparkles },
+      { to: '/admin/formations', label: 'Formations & sessions', icon: GraduationCap },
+      { to: '/admin/agenda', label: 'Agenda', icon: CalendarDays },
+    ],
+  },
+  {
+    label: 'Communication',
+    items: [
+      { to: '/admin/emails', label: 'Emails', icon: Mail },
+      { to: '/admin/notifications', label: 'Notifications', icon: Bell },
+      { to: '/admin/activity', label: "Journal d'activité", icon: Activity },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      { to: '/admin/users', label: 'Utilisateurs', icon: UserCog },
+      { to: '/admin/settings', label: 'Paramètres', icon: Settings },
+    ],
+  },
+]
+
+const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) => {
+  const { user, logout } = useAuth()
+
+  const width = collapsed ? 72 : 260
+
+  const handleLogout = () => { logout(); window.location.href = '/' }
+
+  const content = (
+    <>
+      {/* Logo */}
+      <div style={{
+        padding: collapsed ? '16px 12px' : '18px 20px',
+        borderBottom: `1px solid ${C.border}`,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        minHeight: 72,
+      }}>
+        <Link to="/" style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          textDecoration: 'none', overflow: 'hidden',
+        }}>
+          <img
+            src="/biat.png"
+            alt="BIAT"
+            style={{
+              height: 32, width: 'auto',
+              filter: 'brightness(0) invert(1)',
+              flexShrink: 0,
+            }}
+            onError={(e) => { e.target.style.display = 'none' }}
+          />
+          {!collapsed && (
+            <div style={{
+              display: 'flex', flexDirection: 'column', lineHeight: 1.1,
+              whiteSpace: 'nowrap',
+            }}>
+              <span style={{ fontSize: 15, fontWeight: 800, color: C.white, letterSpacing: '0.04em' }}>
+                BIAT
+              </span>
+              <span style={{
+                fontSize: 9, fontWeight: 600, color: 'rgba(255,255,255,0.55)',
+                letterSpacing: '0.16em', textTransform: 'uppercase',
+              }}>
+                Formation
+              </span>
+            </div>
+          )}
+        </Link>
+
+        {/* Fermer mobile */}
+        <button
+          onClick={() => setMobileOpen(false)}
+          style={{
+            display: 'none', background: 'transparent', border: 'none',
+            color: 'rgba(255,255,255,0.7)', cursor: 'pointer', padding: 4,
+          }}
+          className="sidebar-close-btn"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      {/* Navigation */}
+      <nav style={{
+        flex: 1, overflowY: 'auto', padding: '12px 0',
+      }}>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} style={{ marginBottom: 8 }}>
+            {!collapsed && (
+              <div style={{
+                fontSize: 10, fontWeight: 700,
+                color: 'rgba(255,255,255,0.4)',
+                textTransform: 'uppercase', letterSpacing: '0.14em',
+                padding: '10px 20px 6px',
+              }}>
+                {group.label}
+              </div>
+            )}
+            {group.items.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                title={collapsed ? label : undefined}
+                style={({ isActive }) => ({
+                  display: 'flex', alignItems: 'center',
+                  gap: 12,
+                  padding: collapsed ? '11px 20px' : '10px 16px',
+                  margin: '2px 8px',
+                  borderRadius: 8,
+                  textDecoration: 'none',
+                  color: isActive ? C.white : 'rgba(255,255,255,0.7)',
+                  background: isActive ? C.orange : 'transparent',
+                  fontWeight: isActive ? 600 : 500,
+                  fontSize: 13.5,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  transition: 'all .15s ease',
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                })}
+                onMouseEnter={(e) => {
+                  if (!e.currentTarget.getAttribute('aria-current')) {
+                    e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!e.currentTarget.getAttribute('aria-current')) {
+                    e.currentTarget.style.background = 'transparent'
+                  }
+                }}
+              >
+                <Icon size={18} style={{ flexShrink: 0 }} />
+                {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      {/* Profil utilisateur */}
+      <div style={{
+        borderTop: `1px solid ${C.border}`,
+        padding: collapsed ? '12px 8px' : '12px 16px',
+      }}>
+        {!collapsed && (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 10,
+            marginBottom: 10,
+          }}>
+            <div style={{
+              width: 34, height: 34, borderRadius: '50%',
+              background: C.orange,
+              color: C.white, fontWeight: 700, fontSize: 12,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}>
+              {(user?.name || 'A').split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase()}
+            </div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{
+                fontSize: 13, fontWeight: 600, color: C.white,
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              }}>
+                {user?.name || 'Administrateur'}
+              </div>
+              <div style={{
+                fontSize: 11, color: 'rgba(255,255,255,0.5)',
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              }}>
+                {user?.email || ''}
+              </div>
+            </div>
+          </div>
+        )}
+        <button
+          onClick={handleLogout}
+          title="Déconnexion"
+          style={{
+            width: '100%',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            gap: 8, padding: '9px 12px', borderRadius: 8,
+            background: 'rgba(232,93,37,0.12)', color: C.orange,
+            border: 'none', cursor: 'pointer',
+            fontSize: 12.5, fontWeight: 600,
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(232,93,37,0.25)' }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(232,93,37,0.12)' }}
+        >
+          <LogOut size={16} />
+          {!collapsed && <span>Déconnexion</span>}
+        </button>
+      </div>
+
+      {/* Bouton collapse (desktop only) */}
+      <button
+        onClick={() => setCollapsed((v) => !v)}
+        style={{
+          position: 'absolute', top: 20, right: -14,
+          width: 28, height: 28, borderRadius: '50%',
+          background: C.orange, border: '2px solid #F7F9FC',
+          color: C.white, cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          zIndex: 10, padding: 0,
+          boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+        }}
+        className="sidebar-collapse-btn"
+      >
+        {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+      </button>
+    </>
+  )
+
+  return (
+    <>
+      {/* Desktop */}
+      <aside
+        style={{
+          width, background: `linear-gradient(180deg, ${C.navyDark} 0%, ${C.navy} 100%)`,
+          color: C.white,
+          display: 'flex', flexDirection: 'column',
+          position: 'sticky', top: 0, height: '100vh',
+          flexShrink: 0, position: 'relative',
+          transition: 'width .25s ease',
+          zIndex: 100,
+        }}
+        className="sidebar-desktop"
+      >
+        {content}
+      </aside>
+
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(10,31,68,0.5)',
+            zIndex: 999,
+          }}
+          className="sidebar-mobile-overlay"
+        />
+      )}
+
+      {/* Mobile drawer */}
+      <aside
+        style={{
+          position: 'fixed', top: 0, left: 0, bottom: 0,
+          width: 260,
+          background: `linear-gradient(180deg, ${C.navyDark} 0%, ${C.navy} 100%)`,
+          color: C.white,
+          display: 'flex', flexDirection: 'column',
+          transform: mobileOpen ? 'translateX(0)' : 'translateX(-100%)',
+          transition: 'transform .25s ease',
+          zIndex: 1000,
+        }}
+        className="sidebar-mobile"
+      >
+        {content}
+      </aside>
+
+      <style>{`
+        @media (max-width: 900px) {
+          .sidebar-desktop { display: none !important; }
+          .sidebar-close-btn { display: flex !important; }
+          .sidebar-collapse-btn { display: none !important; }
+        }
+        @media (min-width: 901px) {
+          .sidebar-mobile, .sidebar-mobile-overlay { display: none !important; }
+        }
+      `}</style>
+    </>
+  )
+}
+
+export default AdminSidebar

@@ -1,0 +1,196 @@
+/* ===== ANIMATIONS PROFESSIONNELLES BIAT FORMATION ===== */
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(40px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50%      { transform: translateY(-15px) rotate(3deg); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.8; transform: scale(1.05); }
+}
+
+@keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-60px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(60px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(232, 93, 37, 0.3), 0 0 30px rgba(10, 31, 68, 0.2); }
+    50%      { box-shadow: 0 0 30px rgba(232, 93, 37, 0.6), 0 0 50px rgba(10, 31, 68, 0.4); }
+}
+
+@keyframes brainPulse {
+    0%, 100% { transform: scale(1); opacity: 1; filter: brightness(1); }
+    50%      { transform: scale(1.05); opacity: 0.9; filter: brightness(1.2); }
+}
+
+@keyframes synapseGlow {
+    0%, 100% {
+        box-shadow: 0 0 10px rgba(232, 93, 37, 0.4), 0 0 20px rgba(10, 31, 68, 0.3);
+        border-color: rgba(232, 93, 37, 0.3);
+    }
+    50% {
+        box-shadow: 0 0 20px rgba(232, 93, 37, 0.6), 0 0 40px rgba(10, 31, 68, 0.4);
+        border-color: rgba(232, 93, 37, 0.5);
+    }
+}
+
+@keyframes gradientFlow {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes neuronSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+@keyframes neuronBlink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.7; transform: scale(1.1); }
+}
+
+/* ===== CLASSES UTILITAIRES ===== */
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-float {
+    animation: float 6s ease-in-out infinite;
+}
+
+.animate-pulse {
+    animation: pulse 2s ease-in-out infinite;
+}
+
+.animate-slide-left {
+    animation: slideInLeft 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-slide-right {
+    animation: slideInRight 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-scale-in {
+    animation: scaleIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-glow {
+    animation: glow 3s ease-in-out infinite;
+}
+
+.animate-brain-pulse {
+    animation: brainPulse 3s ease-in-out infinite;
+}
+
+.animate-synapse-glow {
+    animation: synapseGlow 4s ease-in-out infinite;
+}
+
+.animate-neuron-spin {
+    animation: neuronSpin 20s linear infinite;
+}
+
+.animate-neuron-blink {
+    animation: neuronBlink 1.5s ease-in-out infinite;
+}
+
+/* ===== BOUTONS ===== */
+
+.btn-biat {
+    position: relative;
+    overflow: hidden;
+    background: #E85D25;
+    color: #FFFFFF;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: all 0.25s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btn-biat:hover {
+    background: #C94A18;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(232, 93, 37, 0.3);
+}
+
+.btn-biat:active {
+    transform: translateY(0);
+}
+
+/* ===== CARDS ===== */
+
+.biat-card-hover {
+    transition: all 0.25s ease;
+}
+
+.biat-card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(10, 31, 68, 0.1);
+}
+
+/* ===== LOADER ===== */
+
+.biat-loader {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 3px solid #DCE3EC;
+    border-top-color: #E85D25;
+    animation: neuronSpin 0.9s linear infinite;
+}
+
+/* ===== UTILITAIRES DE DÉLAI ===== */
+
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+.delay-500 { animation-delay: 500ms; }
+
+/* ===== REVEAL ON SCROLL ===== */
+
+.reveal-on-scroll {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.reveal-on-scroll.revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 768px) {
+    .btn-biat {
+        padding: 12px 22px;
+        font-size: 0.9rem;
+    }
+}

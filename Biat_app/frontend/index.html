@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/biat.png" />
+
+    <!-- ===== META MOBILE ===== -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, minimum-scale=1.0" />
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0A1F44">
+    <meta name="HandheldFriendly" content="true">
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- ===== SEO ===== -->
+    <title>BIAT Formation — Plateforme de développement des compétences</title>
+    <meta name="description" content="Plateforme institutionnelle dédiée à la gestion et au suivi des formations, favorisant le développement des compétences et l'accompagnement des collaborateurs.">
+    <meta name="author" content="Banque Internationale Arabe de Tunisie">
+
+    <!-- ===== FONTS ===== -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- ===== BOOTSTRAP ICONS (utilisées dans certains composants existants) ===== -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <!-- ===== STYLES CRITIQUES ===== -->
+    <style>
+        /* ===== RESET MOBILE ===== */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        body {
+            position: relative;
+            min-height: 100vh;
+            -webkit-overflow-scrolling: touch;
+            overflow-x: hidden;
+            background: #F7F9FC;
+        }
+
+        #root {
+            width: 100%;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* ===== ANIMATION LOADING ===== */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ===== PRÉVENTION DU ZOOM SUR MOBILE (iOS) ===== */
+        input, select, textarea {
+            font-size: 16px;
+        }
+
+        /* ===== TAILLE MINIMALE TACTILE ===== */
+        a, button {
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        /* ===== ÉCRAN DE CHARGEMENT ===== */
+        .loading-screen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0A1F44 0%, #1B3A6B 60%, #2C5282 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+        }
+
+        .loading-screen .spinner {
+            width: 56px;
+            height: 56px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #E85D25;
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .loading-screen .brand {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #FFFFFF;
+            margin-bottom: 6px;
+        }
+
+        .loading-screen .sub {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.65);
+        }
+
+        /* ===== RESPONSIVE MOBILE ===== */
+        @media screen and (max-width: 768px) {
+            body {
+                touch-action: pan-y;
+            }
+
+            img, video, iframe {
+                max-width: 100%;
+                height: auto;
+            }
+
+            .chatbot-container {
+                width: 100% !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                border-radius: 15px 15px 0 0 !important;
+                height: 80vh !important;
+            }
+        }
+
+        /* ===== ANIMATION CHATBOT ===== */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== SCROLLBAR CHATBOT ===== */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: #EEF2F7;
+            border-radius: 10px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #1B3A6B;
+            border-radius: 10px;
+        }
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #0A1F44;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root"></div>
+
+    <script type="module" src="/src/main.jsx"></script>
+
+    <!-- ===== SCRIPT iOS SAFE-AREA (uniquement) ===== -->
+    <script>
+        (function setAppHeight() {
+            const doc = document.documentElement;
+            doc.style.setProperty('--app-height', `${window.innerHeight}px`);
+            const root = document.getElementById('root');
+            if (root) root.style.minHeight = `${window.innerHeight}px`;
+        })();
+
+        window.addEventListener('resize', function () {
+            const doc = document.documentElement;
+            doc.style.setProperty('--app-height', `${window.innerHeight}px`);
+        });
+
+        window.addEventListener('orientationchange', function () {
+            const doc = document.documentElement;
+            doc.style.setProperty('--app-height', `${window.innerHeight}px`);
+        });
+    </script>
+</body>
+
+</html>
