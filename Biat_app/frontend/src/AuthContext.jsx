@@ -145,6 +145,11 @@ export const AuthProvider = ({ children }) => {
       let data = {};
       try { data = await response.json(); } catch (e) { /* réponse non-JSON */ }
 
+      if (response.ok && data.success && data.enAttente) {
+        log('Inscription enregistrée, en attente de validation:', payload.email);
+        return { success: true, enAttente: true, message: data.message };
+      }
+
       if (!response.ok || !data.success || !data.token) {
         const msg = data.message || ('Erreur d\'inscription (' + response.status + ').');
         log('Échec inscription:', msg);
@@ -167,6 +172,11 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     log('Déconnexion.');
+    // Révocation côté serveur (best effort) : le jeton ne pourra plus être réutilisé.
+    const token = localStorage.getItem('token');
+    if (token) {
+      apiFetch('/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token } }).catch(() => {});
+    }
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);

@@ -15,3 +15,10 @@ frontend/.next/
 # Variables d'environnement locales
 backend/.env
 frontend/.env
+
+# Données de sécurité générées à l'exécution
+backend/data/audit_logs.json
+backend/data/password_resets.json
+backend/data/_migrations.json
+backend/data/*.bak
+backend/data/*.tmp

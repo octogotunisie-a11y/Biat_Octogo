@@ -26,4 +26,14 @@ module.exports = {
     IS_PROD,
     PORT: Number(process.env.PORT) || 5000,
     JWT_SECRET,
+    JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '8h',
+    // Adresse publique du frontend, utilisée dans les liens envoyés par e-mail.
+    APP_URL: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
+    // Activation automatique des comptes collaborateurs à l'inscription.
+    // Les formateurs passent toujours par une validation administrateur.
+    AUTO_ACTIVER_COLLABORATEURS: process.env.AUTO_ACTIVER_COLLABORATEURS !== 'false',
+    // Domaines d'e-mail professionnels acceptés pour l'activation automatique
+    // (ex. "biat.com.tn,octogo.tn"). Vide = aucun filtrage par domaine.
+    DOMAINES_PROFESSIONNELS: (process.env.DOMAINES_PROFESSIONNELS || '')
+        .split(',').map((d) => d.trim().toLowerCase()).filter(Boolean),
 };

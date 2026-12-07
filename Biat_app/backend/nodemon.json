@@ -1,5 +1,15 @@
 {
-  "watch": ["server.js", "Routes/", "programmeEngine.js", "googleAgendaSync.js"],
+  "watch": [
+    "server.js",
+    "Routes/",
+    "programmeEngine.js",
+    "googleAgendaSync.js",
+    "config.js",
+    "store/",
+    "middleware/",
+    "security/",
+    "services/"
+  ],
   "ext": "js,cjs,mjs",
   "ignore": [
     "data/",

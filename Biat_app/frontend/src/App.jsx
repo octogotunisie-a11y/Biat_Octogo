@@ -37,6 +37,14 @@ import AdminNotifications from './pages/admin/AdminNotifications'
 
 // ===== PAGES ADMIN EN PLACEHOLDER (à coder ensuite) =====
 import AdminPlaceholder from './pages/admin/AdminPlaceholder';
+import AdminUtilisateurs from './pages/admin/AdminUtilisateurs';
+import AdminJournal from './pages/admin/AdminJournal';
+import MotDePasseOublie from './pages/MotDePasseOublie';
+import ReinitialiserMotDePasse from './pages/ReinitialiserMotDePasse';
+import EspaceLayout from './layouts/EspaceLayout';
+import AccueilEspace from './pages/espace/AccueilEspace';
+import MonProfil from './pages/espace/MonProfil';
+import { accueilPour } from './config/roles.js';
 
 /* ============================================================
    GARDES DE ROUTES
@@ -66,7 +74,17 @@ const ClientRoute = ({ children }) => {
     return <LoadingScreen label="Vérification de l'authentification..." />;
   }
   if (!user) return <Navigate to="/login" />;
-  if (user.role === 'admin') return <Navigate to="/admin" />;
+  if (user.role !== 'client') return <Navigate to={accueilPour(user.role)} />;
+  return children;
+};
+
+// Garde générique : seul le rôle indiqué entre ; les autres sont renvoyés vers
+// leur propre espace. Le backend refuse de toute façon les appels hors rôle.
+const RoleRoute = ({ role, children }) => {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingScreen label="Vérification des droits..." />;
+  if (!user) return <Navigate to="/login" />;
+  if (user.role !== role) return <Navigate to={accueilPour(user.role)} replace />;
   return children;
 };
 
@@ -77,7 +95,7 @@ const AdminRoute = ({ children }) => {
     return <LoadingScreen label="Vérification des droits admin..." />;
   }
   if (!user) return <Navigate to="/login" />;
-  if (user.role !== 'admin') return <Navigate to="/dashboard-client" />;
+  if (user.role !== 'admin') return <Navigate to={accueilPour(user.role)} />;
   return children;
 };
 
@@ -88,7 +106,7 @@ const PublicRoute = ({ children }) => {
     return <LoadingScreen label="Chargement..." />;
   }
   if (user) {
-    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard-client'} />;
+    return <Navigate to={accueilPour(user.role)} />;
   }
   return children;
 };
@@ -100,7 +118,7 @@ const SmartDashboardRoute = () => {
     return <LoadingScreen label="Redirection..." />;
   }
   if (!user) return <Navigate to="/login" />;
-  return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard-client'} />;
+  return <Navigate to={accueilPour(user.role)} />;
 };
 
 /* ============================================================
@@ -157,6 +175,7 @@ function AppContent() {
   }
 
   const isAdminArea = location.pathname.startsWith('/admin');
+  const isEspaceArea = /^\/(collaborateur|formateur)(\/|$)/.test(location.pathname);
 
   return (
     <Routes>
@@ -186,16 +205,29 @@ function AppContent() {
         {/* Modules en attente de développement */}
         <Route path="documents-admin" element={<AdminPlaceholder />} />
         <Route path="rapports" element={<AdminPlaceholder />} />
-        <Route path="activity" element={<AdminPlaceholder />} />
-        <Route path="users" element={<AdminPlaceholder />} />
+        <Route path="activity" element={<AdminJournal />} />
+        <Route path="users" element={<AdminUtilisateurs />} />
         <Route path="settings" element={<AdminPlaceholder />} />
       </Route>
+
+      {/* ========== ESPACES COLLABORATEUR ET FORMATEUR ========== */}
+      {['collaborateur', 'formateur'].map((role) => (
+        <Route
+          key={role}
+          path={`/${role}`}
+          element={<RoleRoute role={role}><EspaceLayout role={role} /></RoleRoute>}
+        >
+          <Route index element={<AccueilEspace />} />
+          <Route path="profil" element={<MonProfil />} />
+          <Route path="*" element={<Navigate to={`/${role}`} replace />} />
+        </Route>
+      ))}
 
       {/* ========== ESPACE PUBLIC ========== */}
       <Route
         path="/*"
         element={
-          isAdminArea ? null : (
+          isAdminArea || isEspaceArea ? null : (
             <PublicLayout>
               <Routes>
                 <Route path="/" element={<Home />} />
@@ -229,6 +261,9 @@ function AppContent() {
                     </PublicRoute>
                   }
                 />
+
+                <Route path="/mot-de-passe-oublie" element={<PublicRoute><MotDePasseOublie /></PublicRoute>} />
+                <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
 
                 <Route path="/dashboard" element={<SmartDashboardRoute />} />
                 <Route

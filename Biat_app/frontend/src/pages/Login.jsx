@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { accueilPour } from '../config/roles.js'
 import { useAuth } from '../AuthContext.jsx'
 import {
   Building2, Users, Sparkles, ShieldCheck, Mail, Lock, Eye, EyeOff,
@@ -72,8 +73,7 @@ const Login = () => {
   // Redirection si déjà connecté
   useEffect(() => {
     if (isAuthenticated && user) {
-      const redirect = user.role === 'admin' ? '/admin/dashboard' : '/dashboard-client'
-      navigate(redirect, { replace: true })
+      navigate(accueilPour(user.role), { replace: true })
     }
   }, [isAuthenticated, user, navigate])
 
@@ -84,7 +84,7 @@ const Login = () => {
     try {
       const result = await login(email.trim(), password)
       if (result.success) {
-        navigate(result.user.role === 'admin' ? '/admin/dashboard' : '/dashboard-client', { replace: true })
+        navigate(accueilPour(result.user.role), { replace: true })
       } else {
         setError(result.message || 'Email ou mot de passe incorrect')
       }
@@ -346,41 +346,10 @@ const Login = () => {
               </button>
             </form>
 
-            {/* Comptes initiaux */}
-            <div style={{
-              marginTop: '1.5rem', padding: '12px 14px',
-              background: '#FBFCFE', border: `1px solid ${C.border}`,
-              borderRadius: 10,
-            }}>
-              <p style={{
-                fontSize: '0.68rem', fontWeight: 700,
-                letterSpacing: '0.1em', textTransform: 'uppercase',
-                color: C.muted, marginBottom: 8,
-              }}>
-                Comptes initiaux
-              </p>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: '0.75rem', color: C.muted }}>
-                <li style={{ marginBottom: 3 }}>
-                  <strong style={{ color: C.navy }}>Administrateur</strong> — admin@biat-formation.tn
-                </li>
-                <li style={{ marginBottom: 3 }}>
-                  <strong style={{ color: C.navy }}>Responsable</strong> — responsable@biat-formation.tn
-                </li>
-                <li style={{ marginBottom: 3 }}>
-                  <strong style={{ color: C.navy }}>Collaborateur</strong> — collaborateur@biat-formation.tn
-                </li>
-                <li>
-                  <strong style={{ color: C.navy }}>Observateur</strong> — observateur@biat-formation.tn
-                </li>
-              </ul>
-              <p style={{ fontSize: '0.7rem', color: C.muted, marginTop: 8, margin: '8px 0 0' }}>
-                Mot de passe initial :{' '}
-                <code style={{
-                  background: C.white, padding: '1px 6px', borderRadius: 4,
-                  fontWeight: 600, color: C.navy,
-                  border: `1px solid ${C.border}`,
-                }}>Biat@2026</code>
-              </p>
+            <div style={{ marginTop: '1rem', textAlign: 'right' }}>
+              <Link to="/mot-de-passe-oublie" style={{ fontSize: '0.82rem', color: C.blue, fontWeight: 600, textDecoration: 'none' }}>
+                Mot de passe oublié ?
+              </Link>
             </div>
 
             <div style={{
