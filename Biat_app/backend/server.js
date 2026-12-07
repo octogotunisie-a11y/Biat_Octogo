@@ -24,7 +24,8 @@ app.use(express.json({ limit: '50mb' }));
 
 // Migrations des données JSON (une seule fois chacune, voir store/migrations/).
 executerMigrations();
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// /uploads n'est plus servi en statique : les fichiers déposés se téléchargent
+// uniquement par les routes authentifiées (documents, Knowledge Bank).
 
 
 // ==================== DOSSIERS ====================
@@ -272,6 +273,9 @@ try {
 
 // Formations
 try {
+    const kbRoutes = require('./Routes/kbRoutes');
+    app.use('/api/kb', authenticate, kbRoutes); // droits par rôle dans le routeur
+
     const formationsRoutes = require('./Routes/formationsRoutes');
     app.use('/api/formations', authenticate, formationsRoutes); // droits par rôle dans le routeur
     console.log('✅ Module Formations chargé');

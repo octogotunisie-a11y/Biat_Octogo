@@ -8,7 +8,7 @@
         "dev": "nodemon server.js",
         "init-formations": "node -e \"fetch('http://127.0.0.1:5000/api/init-formations', {method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).then(d=>console.log(d))\"",
         "create-admin": "node scripts/create-admin.js",
-        "test": "node --test tests/comptes.test.js tests/ia.test.js tests/formations.test.js"
+        "test": "node --test tests/comptes.test.js tests/ia.test.js tests/formations.test.js tests/kb.test.js"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.17.0",
@@ -18,8 +18,11 @@
         "express": "^4.22.1",
         "helmet": "^8.3.0",
         "jsonwebtoken": "^9.0.3",
+        "jszip": "^3.10.2",
+        "mammoth": "^1.13.1",
         "multer": "^1.4.5-lts.1",
         "nodemailer": "^10.6.4",
+        "pdf-parse": "^2.4.5",
         "pdfkit": "^0.19.1"
     },
     "devDependencies": {
