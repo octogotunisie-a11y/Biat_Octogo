@@ -196,6 +196,8 @@ app.get('/api/admin/stats', authenticateToken, (req, res) => {
             totalParticipants: participants.length,
             totalProgrammes: programmes.length,
             totalFormations: formations.length,
+            formationsParStatut: formations.reduce((acc, f) => { acc[f.statut || 'brouillon'] = (acc[f.statut || 'brouillon'] || 0) + 1; return acc; }, {}),
+            formationsEnValidation: formations.filter(f => f.statut === 'en_validation').length,
             today: {
                 logins: users.filter(u => u.lastLogin && new Date(u.lastLogin) >= today).length,
                 registrations: users.filter(u => new Date(u.createdAt) >= today).length,
@@ -271,7 +273,7 @@ try {
 // Formations
 try {
     const formationsRoutes = require('./Routes/formationsRoutes');
-    app.use('/api/formations', authenticate, requireRole('admin'), formationsRoutes);
+    app.use('/api/formations', authenticate, formationsRoutes); // droits par rôle dans le routeur
     console.log('✅ Module Formations chargé');
 } catch (e) {
     console.error('⚠ Module Formations NON chargé:', e.message);

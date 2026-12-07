@@ -83,7 +83,7 @@ function creerCompte(role, b, statut) {
         status: statut,
         tokenVersion: 0,
         profil: profilDepuis(role, b),
-        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1B3A6B&color=fff`,
+        avatar: null, // pas de service d'avatars externe : il recevrait le nom du collaborateur
         lastLogin: null,
         loginCount: 0,
     });
