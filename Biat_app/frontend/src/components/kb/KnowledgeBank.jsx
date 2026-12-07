@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Search, Sparkles, Download, FileText, Upload, Info } from 'lucide-react'
 import { get, post, api, API_BASE } from '../../services/apiClient.js'
 import { C, champ, etiquette, Bouton, Alerte, Modale, Pastille, Carte, Chargement } from '../ui/kit.jsx'
+import { BandeauIA } from '../ia/EtatIA.jsx'
 
 export const STATUTS_DOC = {
   en_attente: { libelle: 'En attente de validation', couleur: '#B45309', fond: '#FEF3C7' },
@@ -47,8 +48,9 @@ export function useEtatKB() {
 // Recherche dans les documents autorisés et question à l'assistant, avec sources.
 export function RechercheKB({ etat }) {
   const [q, setQ] = useState('')
-  const [mode, setMode] = useState('question')
+  const [mode, setMode] = useState('recherche')
   const [res, setRes] = useState(null)
+  const iaOff = !etat || etat.iaActivee === false
   const [erreur, setErreur] = useState('')
   const [chargement, setChargement] = useState(false)
 
@@ -66,7 +68,7 @@ export function RechercheKB({ etat }) {
     <Carte>
       <form onSubmit={lancer} style={{ display: 'grid', gap: 10 }}>
         <div role="radiogroup" aria-label="Type de recherche" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {[['question', 'Poser une question', Sparkles], ['recherche', 'Rechercher des passages', Search]].map(([k, l, Icone]) => (
+          {[['recherche', 'Rechercher des passages', Search], ['question', 'Poser une question (IA)', Sparkles]].map(([k, l, Icone]) => (
             <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => { setMode(k); setRes(null) }} style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.82rem', fontWeight: 600,
               border: `1.5px solid ${mode === k ? C.navy : C.border}`, background: mode === k ? C.navy : C.white, color: mode === k ? C.white : C.text,
@@ -77,11 +79,14 @@ export function RechercheKB({ etat }) {
           <input aria-label={mode === 'question' ? 'Votre question' : 'Mots recherchés'} value={q} onChange={(e) => setQ(e.target.value)}
             placeholder={mode === 'question' ? 'Ex. : quelle est la procédure de déclaration de soupçon ?' : 'Ex. : déclaration de soupçon'}
             style={{ ...champ, flex: '1 1 320px' }} />
-          <Bouton type="submit" chargement={chargement} disabled={q.trim().length < (mode === 'question' ? 5 : 2)}>
+          <Bouton type="submit" chargement={chargement} disabled={(mode === 'question' && iaOff) || q.trim().length < (mode === 'question' ? 5 : 2)}>
             {mode === 'question' ? <><Sparkles size={15} /> Demander</> : <><Search size={15} /> Rechercher</>}
           </Bouton>
         </div>
-        {etat && mode === 'question' && !etat.assistantDisponible && (
+        {mode === 'question' && iaOff && (
+          <BandeauIA etat={etat}>L'assistant qui répond aux questions à partir des documents sera connecté en phase 2. La recherche de passages fonctionne dès maintenant.</BandeauIA>
+        )}
+        {etat && !iaOff && mode === 'question' && !etat.assistantDisponible && (
           <p style={{ margin: 0, fontSize: '0.8rem', color: C.muted, display: 'flex', gap: 6, alignItems: 'center' }}>
             <Info size={14} /> Aucun modèle IA n'est configuré : la recherche de passages reste disponible.
           </p>

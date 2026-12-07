@@ -148,6 +148,19 @@ app.use('/api/admin', authenticate, requireRole('admin'), require('./Routes/admi
 // Fournisseurs, modèles, affectation par fonctionnalité, quotas, consommation.
 // Voir backend/ai/ (moteur) et Routes/adminIARoutes.js.
 app.use('/api/admin/ai', authenticate, requireRole('admin'), require('./Routes/adminIARoutes'));
+// État de l'OCTOGO AI ENGINE (six modules) pour tous les rôles connectés :
+// les écrans affichent « IA non activée — intégration prévue » tant que
+// IA_ACTIVEE n'est pas à true.
+app.get('/api/ai/etat', authenticate, (req, res) => {
+    const { etatModules } = require('./ai/modules');
+    const { iaActivee, MESSAGE_NON_ACTIVEE } = require('./ai/service');
+    res.json({
+        success: true,
+        iaActivee: iaActivee(),
+        message: iaActivee() ? null : MESSAGE_NON_ACTIVEE,
+        modules: etatModules().map(({ code, nom, libelle, etat, sansIA }) => ({ code, nom, libelle, etat, sansIA })),
+    });
+});
 
 // ==================== USER ROUTES ====================
 
@@ -286,7 +299,9 @@ try {
     console.error('⚠ Module Formations NON chargé:', e.message);
 }
 
-// ==================== GÉNÉRATION DE PROGRAMME (IA simulation) ====================
+// ==================== GÉNÉRATION DE PROGRAMME (modèles prédéfinis, sans IA) ====================
+// Assemblage à partir de thèmes de référence codés en dur : ce n'est PAS de l'IA
+// et l'interface ne doit pas le présenter comme tel. Hors périmètre phase 1 (Devis).
 try {
     const generationRoutes = require('./Routes/generationRoutes');
     app.use('/api/generation', authenticate, requireRole('admin', 'client'), generationRoutes);

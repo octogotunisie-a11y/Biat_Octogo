@@ -12,6 +12,13 @@ const { dechiffrer } = require('./cles');
 const conso = require('./consommation');
 const { AIError } = require('./erreurs');
 const { estTache } = require('./taches');
+const { IA_ACTIVEE } = require('../config');
+
+// Interrupteur général (phase 1 : coupé). Aucun appel externe tant qu'il est coupé.
+const MESSAGE_NON_ACTIVEE = 'IA non activée — intégration prévue.';
+function verifierActivation() {
+    if (!IA_ACTIVEE) throw new AIError('IA_NON_ACTIVEE', MESSAGE_NON_ACTIVEE, { status: 503 });
+}
 
 // Modèles à essayer pour une tâche, dans l'ordre (principal puis secours).
 function candidats(tache, modeleIdForce) {
@@ -46,6 +53,7 @@ function ligneUsage({ tache, user, m, f, debut, secours }) {
 }
 
 async function executer({ tache, system = '', messages, maxTokens, json = false, user = null, modeleId = null }) {
+    verifierActivation();
     if (!estTache(tache)) throw new AIError('TACHE_INCONNUE', `Fonctionnalité IA inconnue : ${tache}.`, { status: 400 });
     if (!Array.isArray(messages) || messages.length === 0) throw new AIError('MESSAGES_VIDES', 'Aucun message à envoyer au modèle.', { status: 400 });
     const liste = candidats(tache, modeleId);
@@ -85,6 +93,7 @@ async function executer({ tache, system = '', messages, maxTokens, json = false,
 }
 
 async function embeddings({ textes, user = null }) {
+    verifierActivation();
     const liste = candidats('embeddings');
     if (liste.length === 0) {
         throw new AIError('IA_NON_CONFIGUREE', 'Aucun modèle d\'embeddings n\'est configuré (Paramètres IA › Fonctionnalités).', { status: 503 });
@@ -111,6 +120,7 @@ async function embeddings({ textes, user = null }) {
 
 // Test de connexion d'un fournisseur : liste ses modèles (aucun token consommé).
 async function testerFournisseur(fournisseur, cleEnClair = null) {
+    verifierActivation();
     const type = TYPES[fournisseur.type];
     if (!type) throw new AIError('TYPE_INCONNU', 'Type de fournisseur inconnu.', { status: 400 });
     const cle = cleEnClair || (fournisseur.cleChiffree ? dechiffrer(fournisseur.cleChiffree) : null);
@@ -119,6 +129,6 @@ async function testerFournisseur(fournisseur, cleEnClair = null) {
 }
 
 // Pour les modules : savoir si l'IA est utilisable avant d'afficher une action.
-const estConfiguree = (tache = 'programme') => candidats(tache).length > 0;
+const estConfiguree = (tache = 'programme') => IA_ACTIVEE && candidats(tache).length > 0;
 
-module.exports = { executer, embeddings, testerFournisseur, estConfiguree, AIError };
+module.exports = { executer, embeddings, testerFournisseur, estConfiguree, AIError, iaActivee: () => IA_ACTIVEE, MESSAGE_NON_ACTIVEE };

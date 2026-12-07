@@ -54,6 +54,7 @@ const resume = (g) => {
 router.get('/options', (req, res) => {
     res.json({
         success: true,
+        iaActivee: ai.iaActivee(),
         iaProgramme: ai.estConfiguree('programme'),
         iaContenu: ai.estConfiguree('contenu'),
         typesContenu: G.TYPES_CONTENU,
@@ -94,6 +95,7 @@ router.post('/', recevoir, async (req, res) => {
         kbIds: idsKB(b.kbIds),
     };
     if (!parametres.theme) return res.status(400).json({ success: false, message: 'Indiquez le thème ou le sujet.' });
+    if (!ai.iaActivee()) return res.status(503).json({ success: false, code: 'IA_NON_ACTIVEE', message: ai.MESSAGE_NON_ACTIVEE });
     if (!ai.estConfiguree(type)) {
         return res.status(503).json({ success: false, code: 'IA_NON_CONFIGUREE', message: 'Aucun modèle IA n\'est configuré pour cette fonctionnalité (Paramètres IA › Fonctionnalités).' });
     }
@@ -132,6 +134,7 @@ router.post('/:id/regenerer', async (req, res) => {
     const g = G.generations().findById(req.params.id);
     if (!g) return res.status(404).json({ success: false, message: 'Génération introuvable' });
     if (!modifiable(g)) return res.status(409).json({ success: false, message: 'Rejetez ou repassez la génération en brouillon pour la modifier.' });
+    if (!ai.iaActivee()) return res.status(503).json({ success: false, code: 'IA_NON_ACTIVEE', message: ai.MESSAGE_NON_ACTIVEE });
     const consigne = texte((req.body || {}).consigne, 2000);
     try {
         const maj = await G.generer(g, req.user, { consigneRevision: consigne });

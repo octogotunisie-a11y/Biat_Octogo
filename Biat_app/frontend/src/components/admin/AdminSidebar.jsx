@@ -5,7 +5,7 @@ import {
   LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
   GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
   Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
-  LogOut, X, Cpu, Library
+  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart
 } from 'lucide-react'
 
 const C = {
@@ -37,9 +37,20 @@ const NAV_GROUPS = [
       { to: '/admin/participants', label: 'Participants', icon: Users },
       { to: '/admin/groupes', label: 'Groupes', icon: Layers },
       { to: '/admin/programmes', label: 'Programmes', icon: BookOpen },
-      { to: '/admin/generation', label: 'Génération', icon: Sparkles },
+      { to: '/admin/generation', label: 'Génération (modèles)', icon: Sparkles },
       { to: '/admin/formations', label: 'Formations & sessions', icon: GraduationCap },
       { to: '/admin/agenda', label: 'Agenda', icon: CalendarDays },
+    ],
+  },
+  {
+    label: 'OCTOGO AI',
+    items: [
+      { to: '/admin/octogo-ai', label: 'Moteur IA (état)', icon: Cpu, end: true },
+      { to: '/admin/octogo-ai/programmes', label: 'Génération programmes', icon: Wand2 },
+      { to: '/admin/octogo-ai/supports', label: 'Génération supports', icon: FileStack },
+      { to: '/admin/octogo-ai/knowledge', label: 'AI Knowledge Bank', icon: Library },
+      { to: '/admin/octogo-ai/evaluation', label: 'AI Évaluation', icon: ClipboardCheck },
+      { to: '/admin/octogo-ai/analyse', label: 'AI Analyse & Reporting', icon: LineChart },
     ],
   },
   {

@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Wand2, Plus, RefreshCw, Pencil, Send, CheckCircle2, XCircle, FileDown, Trash2, BookOpen, AlertTriangle, Bot, User } from 'lucide-react'
 import { get, post, del, api, API_BASE } from '../../services/apiClient.js'
 import { C, champ, etiquette, Bouton, Alerte, Modale, Confirmation, Pastille, Carte, Chargement } from '../../components/ui/kit.jsx'
+import { BandeauIA } from '../../components/ia/EtatIA.jsx'
 
 const STATUTS = {
   brouillon: { libelle: 'Brouillon', couleur: C.muted, fond: '#EEF1F5' },
@@ -48,7 +49,8 @@ function NouvelleGeneration({ type, options, onFermer, onCree }) {
   const g2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }
   return (
     <form onSubmit={lancer} style={{ display: 'grid', gap: 12 }}>
-      {!iaPrete && <Alerte>Aucun modèle IA n'est configuré pour cette fonctionnalité. Un administrateur doit le faire dans Paramètres IA › Fonctionnalités.</Alerte>}
+      {!options.iaActivee && <BandeauIA etat={options}>Le bouton « Générer » sera actif en phase 2.</BandeauIA>}
+      {options.iaActivee && !iaPrete && <Alerte>Aucun modèle IA n'est configuré pour cette fonctionnalité. Un administrateur doit le faire dans Paramètres IA › Fonctionnalités.</Alerte>}
       <Alerte>{erreur}</Alerte>
       <div><label style={etiquette} htmlFor="g-theme">{programme ? 'Thème de la formation *' : 'Sujet *'}</label><input id="g-theme" value={f.theme} onChange={maj('theme')} style={champ} required /></div>
       {!programme && (
@@ -338,7 +340,8 @@ function DetailGeneration({ id, options, avertissement, onChange, onFermer }) {
   )
 }
 
-export default function AdminGenerationIA() {
+// filtre : 'programme' (génération de programmes) ou 'contenu' (génération de supports).
+export default function AdminGenerationIA({ filtre = 'programme' }) {
   const [options, setOptions] = useState(null)
   const [liste, setListe] = useState(null)
   const [erreur, setErreur] = useState('')
@@ -348,25 +351,37 @@ export default function AdminGenerationIA() {
   const charger = useCallback(async () => {
     try {
       const [o, l] = await Promise.all([get('/api/generation-ia/options'), get('/api/generation-ia')])
-      setOptions(o); setListe(l.generations); setErreur('')
+      setOptions(o); setListe(l.generations.filter((g) => g.type === filtre)); setErreur('')
     } catch (e) { setErreur(e.message) }
-  }, [])
+  }, [filtre])
   useEffect(() => { charger() }, [charger])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy, margin: 0 }}>Génération IA</h1>
-          <p style={{ fontSize: '0.88rem', color: C.muted, margin: '4px 0 0' }}>L'IA propose des programmes et des contenus à partir de vos sources. Rien n'est utilisé sans validation humaine.</p>
+          <div style={{ fontSize: '0.72rem', letterSpacing: 1.2, fontWeight: 700, color: C.orange }}>OCTOGO AI · AI GENERATION</div>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy, margin: 0 }}>{filtre === 'contenu' ? 'Génération de supports' : 'Génération de programmes'}</h1>
+          <p style={{ fontSize: '0.88rem', color: C.muted, margin: '4px 0 0' }}>
+            {filtre === 'contenu'
+              ? "Supports, fiches, quiz et études de cas proposés à partir de vos sources. Rien n'est utilisé sans validation humaine."
+              : "Programmes proposés à partir de vos sources (Knowledge Bank, fichiers). Rien n'est utilisé sans validation humaine."}
+          </p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Bouton variante="secondaire" disabled={!options} onClick={() => setNouveau('contenu')}><Plus size={15} /> Nouveau contenu</Bouton>
-          <Bouton disabled={!options} onClick={() => setNouveau('programme')}><Wand2 size={15} /> Nouveau programme</Bouton>
+          {filtre === 'contenu'
+            ? <Bouton disabled={!options} onClick={() => setNouveau('contenu')}><Plus size={15} /> Nouveau support</Bouton>
+            : <Bouton disabled={!options} onClick={() => setNouveau('programme')}><Wand2 size={15} /> Nouveau programme</Bouton>}
         </div>
       </div>
+      {options && !options.iaActivee && (
+        <BandeauIA etat={options}>
+          Le formulaire et le circuit de validation sont prêts ; la génération sera branchée en phase 2.
+          Aucune proposition n'est produite ni simulée en attendant. Les programmes se créent manuellement dans « Programmes » et « Formations ».
+        </BandeauIA>
+      )}
       <Alerte>{erreur}</Alerte>
-      {options && !options.iaProgramme && <Alerte type="info">Aucun modèle IA n'est configuré : configurez-le dans Paramètres IA pour lancer une génération.</Alerte>}
+      {options && options.iaActivee && !(filtre === 'contenu' ? options.iaContenu : options.iaProgramme) && <Alerte type="info">Aucun modèle IA n'est configuré : configurez-le dans Paramètres IA pour lancer une génération.</Alerte>}
 
       {liste === null ? <Chargement /> : !liste.length ? (
         <Carte style={{ textAlign: 'center', padding: 36 }}><Wand2 size={40} color={C.border} /><p style={{ color: C.muted }}>Aucune génération pour le moment.</p></Carte>

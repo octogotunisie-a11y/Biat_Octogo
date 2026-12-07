@@ -133,6 +133,7 @@ router.get('/etat', lecteur, (req, res) => {
     const docs = KB.documents().all();
     res.json({
         success: true,
+        iaActivee: ai.iaActivee(),
         rechercheSemantique: ai.estConfiguree('embeddings'),
         assistantDisponible: ai.estConfiguree('knowledge_bank'),
         formats: Object.keys(FORMATS),
@@ -199,6 +200,7 @@ router.get('/recherche', lecteur, async (req, res) => {
 router.post('/question', lecteur, async (req, res) => {
     const question = String((req.body || {}).question || '').trim().slice(0, 2000);
     if (question.length < 5) return res.status(400).json({ success: false, message: 'Posez une question plus précise.' });
+    if (!ai.iaActivee()) return res.status(503).json({ success: false, code: 'IA_NON_ACTIVEE', message: ai.MESSAGE_NON_ACTIVEE });
     try {
         const r = await KB.repondre({ question, user: req.user });
         // Le contenu de la question n'est pas journalisé, seulement le fait.
@@ -286,6 +288,7 @@ router.post('/documents/:id/embeddings', admin, async (req, res) => {
     const d = KB.documents().findById(req.params.id);
     if (!d) return res.status(404).json({ success: false, message: 'Document introuvable' });
     if (d.statut !== 'publie') return res.status(409).json({ success: false, message: 'Seuls les documents publiés sont indexés.' });
+    if (!ai.iaActivee()) return res.status(503).json({ success: false, code: 'IA_NON_ACTIVEE', message: ai.MESSAGE_NON_ACTIVEE });
     if (!ai.estConfiguree('embeddings')) return res.status(503).json({ success: false, message: 'Aucun modèle d\'embeddings n\'est configuré (Paramètres IA › Fonctionnalités).' });
     await KB.calculerEmbeddings(d.id, req.user);
     const maj = KB.documents().findById(d.id);

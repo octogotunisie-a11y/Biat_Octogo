@@ -10,6 +10,7 @@ const ia = require('../ai/service');
 const { AIError } = require('../ai/erreurs');
 const { TACHES, TACHE_EMBEDDINGS } = require('../ai/taches');
 const { journaliser } = require('../security/audit');
+const { etatModules } = require('../ai/modules');
 
 const router = express.Router();
 const txt = (v, max = 300) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -21,10 +22,21 @@ const erreurIA = (res, e) => {
     return res.status(500).json({ success: false, message: 'Erreur serveur.' });
 };
 
+// Phase 1 (IA_ACTIVEE=false) : la page Paramètres IA est en lecture seule.
+// Aucune clé ne peut être saisie, aucun fournisseur créé, testé ou essayé.
+// Seule la lecture de l'état et l'acquittement d'une alerte restent possibles.
+router.use((req, res, next) => {
+    if (ia.iaActivee() || req.method === 'GET') return next();
+    if (req.method === 'PUT' && /^\/alerts\/[^/]+\/read$/.test(req.path)) return next();
+    return res.status(503).json({ success: false, code: 'IA_NON_ACTIVEE', message: ia.MESSAGE_NON_ACTIVEE });
+});
+
 // GET /api/admin/ai/etat — tout ce qu'affiche la page Paramètres IA.
 router.get('/etat', (req, res) => {
     res.json({
         success: true,
+        iaActivee: ia.iaActivee(),
+        modules: etatModules(),
         cleMaitreConfiguree: cleMaitreConfiguree(),
         types: Object.entries(TYPES).map(([code, t]) => ({ code, libelle: t.libelle, urlDefaut: t.urlDefaut, cleRequise: t.cleRequise })),
         fournisseurs: fournisseurs.all().map(presenterFournisseur),
