@@ -5,7 +5,7 @@ import {
   LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
   GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
   Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
-  LogOut, X
+  LogOut, X, Cpu
 } from 'lucide-react'
 
 const C = {
@@ -53,6 +53,7 @@ const NAV_GROUPS = [
     label: 'Administration',
     items: [
       { to: '/admin/users', label: 'Utilisateurs', icon: UserCog },
+      { to: '/admin/parametres-ia', label: 'Paramètres IA', icon: Cpu },
       { to: '/admin/settings', label: 'Paramètres', icon: Settings },
     ],
   },

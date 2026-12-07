@@ -8,9 +8,10 @@
         "dev": "nodemon server.js",
         "init-formations": "node -e \"fetch('http://127.0.0.1:5000/api/init-formations', {method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).then(d=>console.log(d))\"",
         "create-admin": "node scripts/create-admin.js",
-        "test": "node --test tests/comptes.test.js"
+        "test": "node --test tests/comptes.test.js tests/ia.test.js"
     },
     "dependencies": {
+        "@anthropic-ai/sdk": "^1.17.0",
         "bcryptjs": "^2.4.3",
         "cors": "^2.8.5",
         "dotenv": "^16.6.1",

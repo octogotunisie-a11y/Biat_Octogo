@@ -143,6 +143,11 @@ const authenticateToken = authenticate; // nom historique conservé
 app.use('/api', require('./Routes/comptesRoutes'));
 app.use('/api/admin', authenticate, requireRole('admin'), require('./Routes/adminUsersRoutes'));
 
+// ==================== MOTEUR IA CENTRAL — PARAMÈTRES IA ====================
+// Fournisseurs, modèles, affectation par fonctionnalité, quotas, consommation.
+// Voir backend/ai/ (moteur) et Routes/adminIARoutes.js.
+app.use('/api/admin/ai', authenticate, requireRole('admin'), require('./Routes/adminIARoutes'));
+
 // ==================== USER ROUTES ====================
 
 app.get('/api/users', authenticateToken, (req, res) => {
