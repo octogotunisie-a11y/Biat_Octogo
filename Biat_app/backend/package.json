@@ -8,7 +8,7 @@
         "dev": "nodemon server.js",
         "init-formations": "node -e \"fetch('http://127.0.0.1:5000/api/init-formations', {method:'POST',headers:{'Content-Type':'application/json'}}).then(r=>r.json()).then(d=>console.log(d))\"",
         "create-admin": "node scripts/create-admin.js",
-        "test": "node --test tests/comptes.test.js tests/ia.test.js tests/formations.test.js tests/kb.test.js"
+        "test": "node --test tests/comptes.test.js tests/ia.test.js tests/formations.test.js tests/kb.test.js tests/generation.test.js"
     },
     "dependencies": {
         "@anthropic-ai/sdk": "^1.17.0",

@@ -273,6 +273,9 @@ try {
 
 // Formations
 try {
+    const generationIARoutes = require('./Routes/generationIARoutes');
+    app.use('/api/generation-ia', authenticate, requireRole('admin'), generationIARoutes);
+
     const kbRoutes = require('./Routes/kbRoutes');
     app.use('/api/kb', authenticate, kbRoutes); // droits par rôle dans le routeur
 
