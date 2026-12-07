@@ -294,6 +294,8 @@ try {
 
     const formationsRoutes = require('./Routes/formationsRoutes');
     app.use('/api/formations', authenticate, formationsRoutes); // droits par rôle dans le routeur
+    // Suivi pédagogique et tableaux de bord (présences, évaluations, compétences, rapports).
+    app.use('/api/pedagogie', authenticate, require('./Routes/pedagogieRoutes')); // droits par rôle dans le routeur
     console.log('✅ Module Formations chargé');
 } catch (e) {
     console.error('⚠ Module Formations NON chargé:', e.message);

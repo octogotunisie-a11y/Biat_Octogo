@@ -22,7 +22,11 @@ import GenerationProgramme from './pages/GenerationProgramme';
 
 // Dashboards
 import DashboardClient from './pages/DashboardClient';
-import DashboardAdmin from './pages/DashboardAdmin';
+import DashboardAdmin from './pages/admin/TableauDeBordAdmin';
+import AdminDevisActivite from './pages/admin/AdminDevisActivite';
+import AdminSuiviPedagogique, { ListeSuivi } from './pages/admin/AdminSuiviPedagogique';
+import MesEvaluations from './pages/espace/MesEvaluations';
+import MesAttestations from './pages/espace/MesAttestations';
 
 // ===== PAGES ADMIN DÉJÀ CODÉES =====
 import AdminDocuments from './pages/admin/AdminDocuments';
@@ -204,12 +208,14 @@ function AppContent() {
         <Route path="groupes" element={<AdminGroupes />} />
         <Route path="agenda" element={<AdminAgenda />} />
         <Route path="formations" element={<AdminFormations />} />
+        <Route path="suivi-pedagogique" element={<AdminSuiviPedagogique />} />
+        <Route path="devis-activite" element={<AdminDevisActivite />} />
         <Route path="emails" element={<AdminEmails />} />
         <Route path="notifications" element={<AdminNotifications />} />
 
         {/* Modules en attente de développement */}
         <Route path="documents-admin" element={<AdminPlaceholder />} />
-        <Route path="rapports" element={<AdminPlaceholder />} />
+        <Route path="rapports" element={<AdminSuiviPedagogique />} />
         <Route path="activity" element={<AdminJournal />} />
         <Route path="users" element={<AdminUtilisateurs />} />
         <Route path="parametres-ia" element={<AdminParametresIA />} />
@@ -237,6 +243,9 @@ function AppContent() {
           <Route path="knowledge-bank" element={<EspaceKnowledgeBank />} />
           <Route path="assistant" element={<AssistantIA role={role} />} />
           {role === 'collaborateur' && <Route path="parcours-ia" element={<AssistantApprentissage />} />}
+          {role === 'collaborateur' && <Route path="evaluations" element={<MesEvaluations />} />}
+          {role === 'collaborateur' && <Route path="attestations" element={<MesAttestations />} />}
+          {role === 'formateur' && <Route path="suivi" element={<SuiviFormateur />} />}
           <Route path="*" element={<Navigate to={`/${role}`} replace />} />
         </Route>
       ))}
@@ -316,6 +325,18 @@ function App() {
         <AppContent />
       </AuthProvider>
     </Router>
+  );
+}
+
+function SuiviFormateur() {
+  return (
+    <div style={{ display: 'grid', gap: 14, maxWidth: 1200 }}>
+      <div>
+        <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#0A1F44' }}>Suivi pédagogique</h1>
+        <p style={{ margin: '4px 0 0', color: '#5A6779', fontSize: '0.88rem' }}>Présences, évaluations, résultats, observations et compétences de vos participants.</p>
+      </div>
+      <ListeSuivi titreVide="Aucune formation publiée ne vous est affectée." />
+    </div>
   );
 }
 

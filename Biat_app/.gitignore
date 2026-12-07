@@ -32,3 +32,9 @@ backend/data/kb_*.json*
 # Génération IA : demandes, versions et textes sources extraits
 backend/data/ia_generations.json
 backend/data/ia_sources_*.json
+
+# Suivi pédagogique : données nominatives des collaborateurs (jamais dans Git)
+backend/data/presences.json*
+backend/data/evaluations.json*
+backend/data/resultats.json*
+backend/data/observations.json*

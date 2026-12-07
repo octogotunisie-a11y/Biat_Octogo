@@ -10,6 +10,7 @@ import { useAuth } from '../../AuthContext.jsx'
 import { ROLES } from '../../config/roles.js'
 import { get } from '../../services/apiClient.js'
 import { C, Carte, Alerte, Chargement, Pastille } from '../../components/ui/kit.jsx'
+import { TableauFormateur, TableauCollaborateur } from './TableauEspace.jsx'
 
 const STATUT = {
   publiee: ['À venir', C.blue, C.blueLight],
@@ -84,11 +85,14 @@ export default function AccueilEspace() {
   const liste = (v) => (Array.isArray(v) ? v.join(', ') : v)
 
   return (
-    <div style={{ display: 'grid', gap: 20, maxWidth: 1100 }}>
+    <div style={{ display: 'grid', gap: 20, maxWidth: 1200 }}>
       <div>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy, margin: 0 }}>Tableau de bord</h1>
         <p style={{ color: C.muted, marginTop: 6 }}>Espace {ROLES[user.role].libelle.toLowerCase()} — Octogo AI, BIAT Skills Academy</p>
       </div>
+
+      {user.role === 'formateur' && <TableauFormateur />}
+      {user.role === 'collaborateur' && <TableauCollaborateur />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
         <Carte titre="Mon profil" action={<Link to={`${base}/profil`} style={{ color: C.blue, fontWeight: 600, fontSize: '0.85rem', textDecoration: 'none' }}>Modifier</Link>}>

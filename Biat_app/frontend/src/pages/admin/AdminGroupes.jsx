@@ -18,7 +18,14 @@ const AdminGroupes = () => {
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState({ nom: '', description: '' })
+  const VIDE = { nom: '', description: '', formationId: '', collaborateurIds: [], formateurId: '' }
+  const [form, setForm] = useState(VIDE)
+  const [formations, setFormations] = useState([])
+  useEffect(() => {
+    fetch(`${API}/formations`, { headers: { Authorization: `Bearer ${getToken()}` } })
+      .then((r) => r.json()).then((d) => setFormations((d.formations || []).filter((f) => f.statut !== 'annulee'))).catch(() => {})
+  }, [])
+  const formationChoisie = formations.find((f) => String(f.id) === String(form.formationId))
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
 
@@ -60,7 +67,7 @@ const AdminGroupes = () => {
       showToast('success', editing ? 'Groupe mis à jour' : 'Groupe créé')
       setShowForm(false)
       setEditing(null)
-      setForm({ nom: '', description: '' })
+      setForm(VIDE)
       await load()
     } catch (err) { showToast('error', err.message) } finally { setSaving(false) }
   }
@@ -80,7 +87,7 @@ const AdminGroupes = () => {
 
   const openEdit = (g) => {
     setEditing(g)
-    setForm({ nom: g.nom, description: g.description || '' })
+    setForm({ nom: g.nom, description: g.description || '', formationId: g.formationId || '', collaborateurIds: g.collaborateurIds || [], formateurId: g.formateurId || '' })
     setShowForm(true)
   }
 
@@ -94,7 +101,7 @@ const AdminGroupes = () => {
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy }}>Groupes</h1>
           <p style={{ fontSize: '0.88rem', color: C.muted }}>{list.length} groupe(s)</p>
         </div>
-        <button onClick={() => { setEditing(null); setForm({ nom: '', description: '' }); setShowForm(true) }} style={btnPrimary}>
+        <button onClick={() => { setEditing(null); setForm(VIDE); setShowForm(true) }} style={btnPrimary}>
           <Plus size={15} /> Nouveau groupe
         </button>
       </div>
@@ -113,7 +120,10 @@ const AdminGroupes = () => {
           {filtered.map(g => (
             <div key={g.id} style={cardStyle}>
               <h3 style={{ fontSize: '1rem', fontWeight: 700, color: C.navy, marginBottom: 6 }}>{g.nom}</h3>
-              <p style={{ fontSize: '0.85rem', color: C.muted, marginBottom: 12, minHeight: 40 }}>{g.description || 'Aucune description'}</p>
+              <p style={{ fontSize: '0.85rem', color: C.muted, marginBottom: 6, minHeight: 20 }}>{g.description || 'Aucune description'}</p>
+              <p style={{ fontSize: '0.8rem', color: C.text, marginBottom: 12 }}>
+                {g.formation ? <>Formation : <strong>{g.formation}</strong> · {(g.collaborateurIds || []).length} membre(s)</> : 'Non rattaché à une formation'}
+              </p>
               <div style={{ display: 'flex', gap: 6, borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
                 <button onClick={() => openEdit(g)} style={{ ...iconBtn(C.blue), flex: 1 }}><Edit3 size={14} /> Modifier</button>
                 <button onClick={() => remove(g)} style={iconBtn(C.danger)}><Trash2 size={14} /></button>
@@ -133,6 +143,33 @@ const AdminGroupes = () => {
             <label style={labelStyle}>Description</label>
             <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} style={{ ...inputStyle, resize: 'vertical' }} />
           </div>
+          <div style={{ marginBottom: 14 }}>
+            <label style={labelStyle} htmlFor="grp-formation">Formation</label>
+            <select id="grp-formation" value={form.formationId} onChange={(e) => setForm({ ...form, formationId: e.target.value, collaborateurIds: [], formateurId: '' })} style={inputStyle}>
+              <option value="">Aucune</option>
+              {formations.map((f) => <option key={f.id} value={f.id}>{f.titre}</option>)}
+            </select>
+          </div>
+          {formationChoisie && (
+            <>
+              <div style={{ marginBottom: 14 }}>
+                <label style={labelStyle} htmlFor="grp-formateur">Formateur référent</label>
+                <select id="grp-formateur" value={form.formateurId} onChange={(e) => setForm({ ...form, formateurId: e.target.value })} style={inputStyle}>
+                  <option value="">Aucun</option>
+                  {(formationChoisie.formateurs || []).map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}
+                </select>
+              </div>
+              <fieldset style={{ marginBottom: 20, border: `1px solid ${C.border}`, borderRadius: 8, padding: 10 }}>
+                <legend style={{ ...labelStyle, padding: '0 4px' }}>Membres (participants inscrits)</legend>
+                {!(formationChoisie.participants || []).length ? <span style={{ fontSize: '0.82rem', color: C.muted }}>Aucun participant inscrit à cette formation.</span>
+                  : formationChoisie.participants.map((p) => (
+                    <label key={p.id} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: '0.85rem', padding: '2px 0' }}>
+                      <input type="checkbox" checked={form.collaborateurIds.includes(p.id)} onChange={(e) => setForm({ ...form, collaborateurIds: e.target.checked ? [...form.collaborateurIds, p.id] : form.collaborateurIds.filter((x) => x !== p.id) })} /> {p.nom}
+                    </label>
+                  ))}
+              </fieldset>
+            </>
+          )}
           <ModalFooter onCancel={() => setShowForm(false)} onSave={save} saving={saving} />
         </Modal>
       )}

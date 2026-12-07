@@ -1,0 +1,96 @@
+// Tableau de bord administrateur : indicateurs calculés sur les données réelles
+// (GET /api/pedagogie/tableau-de-bord). Aucune donnée simulée.
+import React, { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Users, UserCheck, GraduationCap, PlayCircle, CheckCircle2, CalendarClock, Percent, TrendingUp, ClipboardCheck, AlertTriangle, Download, RefreshCw } from 'lucide-react'
+import { get } from '../../services/apiClient.js'
+import { useAuth } from '../../AuthContext.jsx'
+import { C, Carte, Alerte, Chargement, Bouton } from '../../components/ui/kit.jsx'
+import { Tuile, GrilleTuiles, Barres, AvantApres, Tableau, ProchainesSessions, StatutFormation, fmt, moisFr, moisAnFr, telechargerFichier, STATUTS_FORMATION } from '../../components/pedagogie/Indicateurs.jsx'
+
+export default function TableauDeBordAdmin() {
+  const { user } = useAuth()
+  const [d, setD] = useState(null)
+  const [erreur, setErreur] = useState('')
+  const charger = () => { setErreur(''); get('/api/pedagogie/tableau-de-bord').then(setD).catch((e) => setErreur(e.message)) }
+  useEffect(charger, [])
+
+  if (erreur) return <Alerte>{erreur}</Alerte>
+  if (!d) return <Chargement />
+  const c = d.compteurs
+  const t = d.aTraiter
+  const aTraiter = [
+    [t.formationsEnValidation, 'formation(s) à valider', '/admin/formations'],
+    [t.comptesEnAttente, 'compte(s) formateur en attente', '/admin/users'],
+    [t.documentsKBEnAttente, 'document(s) Knowledge Bank à valider', '/admin/knowledge-bank'],
+    [t.presencesASaisir, 'session(s) passée(s) sans présences complètes', '/admin/suivi-pedagogique'],
+  ].filter(([n]) => n > 0)
+  const statuts = Object.entries(d.statuts).filter(([, n]) => n > 0).map(([s, n]) => ({ statut: STATUTS_FORMATION[s].libelle, formations: n }))
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, flexWrap: 'wrap' }}>
+        <div>
+          <div style={{ fontSize: '0.72rem', letterSpacing: 1.2, fontWeight: 700, color: C.orange }}>BIAT SKILLS ACADEMY</div>
+          <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: C.navy }}>Tableau de bord</h1>
+          <p style={{ margin: '2px 0 0', color: C.muted, fontSize: '0.88rem' }}>Bonjour {user?.name?.split(' ')[0] || ''}, voici l'activité de l'académie.</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Bouton variante="secondaire" onClick={charger}><RefreshCw size={14} /> Actualiser</Bouton>
+          <Bouton variante="secondaire" onClick={() => telechargerFichier('/api/pedagogie/rapports/export.csv?dimension=formation', 'rapport-formations.csv').catch((e) => setErreur(e.message))}><Download size={14} /> Export CSV</Bouton>
+        </div>
+      </div>
+
+      {aTraiter.length > 0 && (
+        <div style={{ background: '#FFFBEB', border: '1px solid #FCD34D', borderRadius: 12, padding: '12px 16px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+          <AlertTriangle size={18} color="#B45309" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ fontSize: '0.86rem', color: '#78350F' }}>
+            <strong>À traiter :</strong>{' '}
+            {aTraiter.map(([n, l, lien], i) => <span key={l}>{i > 0 && ' · '}<Link to={lien} style={{ color: '#78350F', fontWeight: 600 }}>{n} {l}</Link></span>)}
+          </div>
+        </div>
+      )}
+
+      <GrilleTuiles min={165}>
+        <Tuile icone={Users} libelle="Collaborateurs" valeur={c.collaborateurs} detail={`${c.collaborateursInscrits} inscrit(s) à une formation`} />
+        <Tuile icone={UserCheck} libelle="Formateurs" valeur={c.formateurs} detail="comptes actifs" />
+        <Tuile icone={GraduationCap} libelle="Formations" valeur={c.formations} detail={`${c.formationsAVenir} à venir`} />
+        <Tuile icone={PlayCircle} libelle="En cours" valeur={c.formationsEnCours} accent={C.orange} />
+        <Tuile icone={CheckCircle2} libelle="Terminées" valeur={c.formationsTerminees} accent={C.success} detail={`${c.collaborateursFormes} collaborateur(s) formé(s)`} />
+        <Tuile icone={CalendarClock} libelle="Sessions à venir" valeur={c.sessionsAVenir} />
+      </GrilleTuiles>
+
+      <GrilleTuiles min={240}>
+        <Tuile icone={Percent} libelle="Taux de participation" valeur={fmt(d.tauxPresence, ' %')} detail={d.presencesSaisies ? `présents sur ${d.presencesSaisies} présences saisies` : 'aucune présence saisie'} accent={C.orange} />
+        <Tuile icone={Users} libelle="Taux de couverture" valeur={fmt(d.tauxCouverture, ' %')} detail="collaborateurs inscrits à au moins une formation" />
+        <Tuile icone={TrendingUp} libelle="Progression des compétences" valeur={d.progressionMoyenne === null ? '—' : `${d.progressionMoyenne > 0 ? '+' : ''}${fmt(d.progressionMoyenne)} niv.`} detail="moyenne après – avant (échelle 1 à 4)" accent={C.success} />
+        <Tuile icone={ClipboardCheck} libelle="Évaluations" valeur={c.evaluations} detail={`${c.resultats} résultat(s) · ${c.competences} compétence(s) au référentiel`} />
+      </GrilleTuiles>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 16 }}>
+        <Carte titre="Sessions par mois">
+          <Barres donnees={d.sessionsParMois} x="mois" y="sessions" libelleY="Sessions" formatX={moisFr} formatInfobulle={moisAnFr} />
+        </Carte>
+        <Carte titre="Formations par statut">
+          <Barres donnees={statuts} x="statut" y="formations" libelleY="Formations" />
+        </Carte>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(280px, 1fr)', gap: 16 }} className="grille-2-1">
+        <Carte titre="Compétences : avant / après formation" action={<Link to="/admin/suivi-pedagogique" style={{ fontSize: '0.8rem', color: C.blue, fontWeight: 600 }}>Référentiel et rapports</Link>}>
+          <AvantApres competences={d.competences} />
+        </Carte>
+        <ProchainesSessions sessions={d.prochainesSessions} />
+      </div>
+
+      <Carte titre="Indicateurs par formation" action={<Link to="/admin/suivi-pedagogique" style={{ fontSize: '0.8rem', color: C.blue, fontWeight: 600 }}>Par groupe ou collaborateur</Link>}>
+        <Tableau cle="cle" lignes={d.parFormation} vide="Aucune formation publiée." colonnes={[
+          ['libelle', 'Formation'], ['statut', 'Statut', (v) => <StatutFormation s={v} />], ['participants', 'Participants'],
+          ['tauxPresence', 'Présence', (v) => fmt(v, ' %')], ['moyenne', 'Moyenne', (v) => fmt(v, ' %')],
+          ['progressionCompetences', 'Progression', (v) => (v === null ? '—' : `${v > 0 ? '+' : ''}${fmt(v)} niv.`)],
+        ]} />
+      </Carte>
+      <style>{'@media (max-width: 900px) { .grille-2-1 { grid-template-columns: 1fr !important; } }'}</style>
+    </div>
+  )
+}

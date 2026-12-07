@@ -5,7 +5,7 @@ import {
   LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
   GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
   Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
-  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart
+  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, Receipt
 } from 'lucide-react'
 
 const C = {
@@ -26,7 +26,8 @@ const NAV_GROUPS = [
     label: 'Pilotage',
     items: [
       { to: '/admin', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
-      { to: '/admin/rapports', label: 'Rapports & statistiques', icon: BarChart3 },
+      { to: '/admin/suivi-pedagogique', label: 'Évaluations & compétences', icon: Target },
+      { to: '/admin/devis-activite', label: 'Devis & activité du site', icon: Receipt },
     ],
   },
   {
