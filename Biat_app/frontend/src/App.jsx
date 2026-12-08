@@ -40,6 +40,8 @@ import AdminPlaceholder from './pages/admin/AdminPlaceholder';
 import AdminUtilisateurs from './pages/admin/AdminUtilisateurs';
 import AdminJournal from './pages/admin/AdminJournal';
 import AdminParametresIA from './pages/admin/AdminParametresIA';
+import AdminKnowledgeBank from './pages/admin/AdminKnowledgeBank';
+import EspaceKnowledgeBank from './pages/espace/EspaceKnowledgeBank';
 import MotDePasseOublie from './pages/MotDePasseOublie';
 import ReinitialiserMotDePasse from './pages/ReinitialiserMotDePasse';
 import EspaceLayout from './layouts/EspaceLayout';
@@ -209,6 +211,7 @@ function AppContent() {
         <Route path="activity" element={<AdminJournal />} />
         <Route path="users" element={<AdminUtilisateurs />} />
         <Route path="parametres-ia" element={<AdminParametresIA />} />
+        <Route path="knowledge-bank" element={<AdminKnowledgeBank />} />
         <Route path="settings" element={<AdminPlaceholder />} />
       </Route>
 
@@ -221,6 +224,7 @@ function AppContent() {
         >
           <Route index element={<AccueilEspace />} />
           <Route path="profil" element={<MonProfil />} />
+          <Route path="knowledge-bank" element={<EspaceKnowledgeBank />} />
           <Route path="*" element={<Navigate to={`/${role}`} replace />} />
         </Route>
       ))}

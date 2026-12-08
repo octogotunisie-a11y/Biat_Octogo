@@ -1,7 +1,7 @@
 // src/components/ui/kit.jsx — petits composants partagés par les espaces
 // Administrateur, Collaborateur et Formateur (charte Octogo / BIAT).
 import React, { useEffect } from 'react'
-import { X, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
+import { X, AlertCircle, CheckCircle2, Loader2, Info } from 'lucide-react'
 
 export const C = {
   navy: '#0A1F44', blue: '#1B3A6B', blueLight: '#E8EEF7', orange: '#E85D25', orangeDark: '#C94A18',
@@ -41,14 +41,18 @@ export function Bouton({ variante = 'primaire', chargement, children, style, ...
 
 export function Alerte({ type = 'erreur', children }) {
   if (!children) return null
-  const ok = type === 'succes'
+  const styles = {
+    erreur: { fond: '#FEF2F2', couleur: C.danger, bord: '#FECACA', Icone: AlertCircle },
+    succes: { fond: '#F0FDF4', couleur: C.success, bord: '#BBF7D0', Icone: CheckCircle2 },
+    info: { fond: C.blueLight, couleur: C.blue, bord: '#C7D5EA', Icone: Info },
+  }
+  const s = styles[type] || styles.erreur
   return (
-    <div role={ok ? 'status' : 'alert'} style={{
+    <div role={type === 'erreur' ? 'alert' : 'status'} style={{
       display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 12px', borderRadius: 8, fontSize: '0.85rem',
-      background: ok ? '#F0FDF4' : '#FEF2F2', color: ok ? C.success : C.danger,
-      border: `1px solid ${ok ? '#BBF7D0' : '#FECACA'}`, marginBottom: 12,
+      background: s.fond, color: s.couleur, border: `1px solid ${s.bord}`, marginBottom: 12,
     }}>
-      {ok ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />} <span>{children}</span>
+      <s.Icone size={16} style={{ flexShrink: 0, marginTop: 1 }} /> <span>{children}</span>
     </div>
   )
 }

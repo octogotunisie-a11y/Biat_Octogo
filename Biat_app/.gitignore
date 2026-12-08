@@ -24,3 +24,7 @@ backend/data/*.bak
 backend/data/*.tmp
 backend/data/ai_usage.json
 backend/data/ai_alerts.json
+
+# Knowledge Bank : fichiers déposés (privés) et extraits indexés
+backend/storage/
+backend/data/kb_*.json*

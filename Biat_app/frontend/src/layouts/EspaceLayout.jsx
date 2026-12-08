@@ -2,7 +2,7 @@
 // en-tête avec l'utilisateur connecté, contenu responsive.
 import React, { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Home, UserCircle, LogOut, Menu, X } from 'lucide-react'
+import { Home, UserCircle, LogOut, Menu, X, Library } from 'lucide-react'
 import { useAuth } from '../AuthContext.jsx'
 import { ROLES } from '../config/roles.js'
 import { C } from '../components/ui/kit.jsx'
@@ -11,10 +11,12 @@ import { C } from '../components/ui/kit.jsx'
 const NAVIGATION = {
   collaborateur: [
     { to: '/collaborateur', label: 'Accueil', icone: Home, fin: true },
+    { to: '/collaborateur/knowledge-bank', label: 'Knowledge Bank', icone: Library },
     { to: '/collaborateur/profil', label: 'Mon profil', icone: UserCircle },
   ],
   formateur: [
     { to: '/formateur', label: 'Accueil', icone: Home, fin: true },
+    { to: '/formateur/knowledge-bank', label: 'Knowledge Bank', icone: Library },
     { to: '/formateur/profil', label: 'Mon profil', icone: UserCircle },
   ],
 }

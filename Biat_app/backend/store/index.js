@@ -99,4 +99,12 @@ function collection(nom) {
     };
 }
 
-module.exports = { collection, DATA_DIR, nouvelId };
+// Supprime le fichier d'une collection et sa sauvegarde (collections par document).
+function supprimerCollection(nom) {
+    const p = fichier(nom);
+    for (const f of [p, p + '.bak']) {
+        try { fs.unlinkSync(f); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    }
+}
+
+module.exports = { collection, supprimerCollection, DATA_DIR, nouvelId };
