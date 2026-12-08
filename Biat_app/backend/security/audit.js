@@ -15,13 +15,17 @@ function nettoyer(details) {
     return propre;
 }
 
-function journaliser(req, action, { cible = null, details = {}, acteur = null } = {}) {
+// Module déduit du préfixe de l'action (« quiz.envoi » → quiz) si non précisé.
+// resultat : « succes » par défaut, « echec » pour une tentative refusée.
+function journaliser(req, action, { cible = null, details = {}, acteur = null, module = null, resultat = 'succes' } = {}) {
     try {
         const liste = audit.all();
         liste.push({
             id: nouvelId(),
             date: new Date().toISOString(),
             action,
+            module: module || (details && details.module) || String(action).split('.')[0],
+            resultat,
             acteurId: acteur ? acteur.id : (req && req.user ? req.user.id : null),
             acteurRole: acteur ? acteur.role : (req && req.user ? req.user.role : null),
             cible,
