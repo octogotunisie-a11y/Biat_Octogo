@@ -1,5 +1,6 @@
+import { API_ROOT } from './config/api.js';
 // API simulée pour les données
-const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL || ''}/api`
+const API_BASE_URL = `${API_ROOT}/api`
 
 // Fonction pour simuler les appels API
 const mockApiCall = (data, delay = 1000) => {

@@ -38,3 +38,5 @@ backend/data/presences.json*
 backend/data/evaluations.json*
 backend/data/resultats.json*
 backend/data/observations.json*
+backend/data/activites.json*
+backend/data/budgets.json*

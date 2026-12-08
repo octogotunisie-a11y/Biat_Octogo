@@ -1,5 +1,6 @@
 // AuthContext.jsx - Version simplifiée sans vérification serveur
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { API_ROOT } from './config/api.js';
 
 const AuthContext = createContext();
 
@@ -40,7 +41,7 @@ export const AuthProvider = ({ children }) => {
             setError(null);
             console.log('🔐 Tentative de connexion:', email);
             
-            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/auth/login`, {
+            const response = await fetch(`${API_ROOT}/api/auth/login`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -114,7 +115,7 @@ export const AuthProvider = ({ children }) => {
             setError(null);
             console.log('📝 Tentative d\'inscription:', userData.email);
             
-            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || ''}/api/auth/register`, {
+            const response = await fetch(`${API_ROOT}/api/auth/register`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

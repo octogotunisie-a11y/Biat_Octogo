@@ -216,6 +216,37 @@ test('tableaux de bord : chaque rôle voit ses indicateurs calculés', async () 
     assert.strictEqual(l.body.parcours.length, 0);
 });
 
+test('exercices et activités : brouillon invisible, publiée visible des inscrits seulement', async () => {
+    const b = await appel('POST', `/pedagogie/formations/${ids.f}/activites`, { titre: 'Cas KYC', type: 'etude_de_cas', consigne: 'Analysez le dossier.' }, j.Fanny);
+    assert.strictEqual(b.status, 201, JSON.stringify(b.body));
+    assert.strictEqual(b.body.activite.statut, 'brouillon');
+    assert.strictEqual((await appel('POST', `/pedagogie/formations/${ids.f}/activites`, { titre: 'X' }, j.Hugo)).status, 403);
+    assert.strictEqual((await appel('POST', `/pedagogie/formations/${ids.f}/activites`, { titre: '' }, j.Fanny)).status, 400);
+    assert.strictEqual((await appel('GET', '/pedagogie/mes-activites', null, j.Cora)).body.activites.length, 0);
+    const p = await appel('PUT', `/pedagogie/activites/${b.body.activite.id}`, { statut: 'publiee', echeance: jour(3) }, j.Fanny);
+    assert.strictEqual(p.status, 200);
+    assert.ok(p.body.activite.publieLe);
+    const vues = (await appel('GET', '/pedagogie/mes-activites', null, j.Cora)).body.activites;
+    assert.strictEqual(vues.length, 1);
+    assert.strictEqual(vues[0].formation, 'Conformité KYC');
+    assert.strictEqual((await appel('GET', '/pedagogie/mes-activites', null, j.Lina)).body.activites.length, 0);
+    assert.strictEqual((await appel('GET', '/pedagogie/activites', null, j.Hugo)).body.activites.length, 0);
+    assert.strictEqual((await appel('GET', '/pedagogie/activites', null, j.Fanny)).body.activites.length, 1);
+    assert.strictEqual((await appel('DELETE', `/pedagogie/activites/${b.body.activite.id}`, null, j.Hugo)).status, 403);
+});
+
+test('budget : saisi par l\'admin, coût par participant calculé, aucun ROI inventé', async () => {
+    assert.strictEqual((await appel('PUT', `/pedagogie/formations/${ids.f}/budget`, { budgetPrevu: 5000 }, j.Fanny)).status, 403);
+    assert.strictEqual((await appel('PUT', `/pedagogie/formations/${ids.f}/budget`, { budgetPrevu: -1 }, j.ada)).status, 400);
+    assert.strictEqual((await appel('PUT', `/pedagogie/formations/${ids.f}/budget`, { budgetPrevu: 5000, coutReel: 4200 }, j.ada)).status, 200);
+    const r = await appel('GET', '/pedagogie/budget', null, j.ada);
+    const l = r.body.lignes.find((x) => x.formationId === ids.f);
+    assert.strictEqual(l.coutParParticipant, 2100);
+    assert.strictEqual(l.ecart, -800);
+    assert.strictEqual(r.body.roiFinancier.calcule, false);
+    assert.strictEqual((await appel('GET', '/pedagogie/budget', null, j.Cora)).status, 403);
+});
+
 test('attestation : refusée avant la clôture, délivrée ensuite si assiduité suffisante', async () => {
     let r = await appel('GET', `/pedagogie/attestations/${ids.f}.pdf`, null, j.Cora);
     assert.strictEqual(r.status, 409);

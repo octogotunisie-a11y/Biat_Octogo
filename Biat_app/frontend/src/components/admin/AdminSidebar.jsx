@@ -5,7 +5,7 @@ import {
   LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
   GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
   Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
-  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, Receipt
+  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, Receipt, UserPlus, Wallet
 } from 'lucide-react'
 
 const C = {
@@ -21,53 +21,63 @@ const C = {
   border: 'rgba(255,255,255,0.1)',
 }
 
+// Chaque entrée correspond à une route d'App.jsx (aucun lien mort).
 const NAV_GROUPS = [
   {
     label: 'Pilotage',
     items: [
-      { to: '/admin', label: 'Tableau de bord', icon: LayoutDashboard, end: true },
-      { to: '/admin/suivi-pedagogique', label: 'Évaluations & compétences', icon: Target },
-      { to: '/admin/devis-activite', label: 'Devis & activité du site', icon: Receipt },
+      { to: '/admin/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
+      { to: '/admin/analytics', label: 'Analytics et Reporting', icon: LineChart },
+      { to: '/admin/budget-roi', label: 'Budget et ROI', icon: Wallet },
     ],
   },
   {
-    label: 'Ressources',
+    label: 'Comptes',
     items: [
-      { to: '/admin/documents', label: 'Documents', icon: FileText },
+      { to: '/admin/comptes', label: 'Gestion des comptes', icon: UserCog },
+      { to: '/admin/demandes', label: "Demandes d'inscription", icon: UserPlus },
+      { to: '/admin/collaborateurs', label: 'Gestion des collaborateurs', icon: Users },
+      { to: '/admin/formateurs', label: 'Gestion des formateurs', icon: GraduationCap },
+    ],
+  },
+  {
+    label: 'Formation',
+    items: [
+      { to: '/admin/formations', label: 'Gestion des formations', icon: BookOpen },
+      { to: '/admin/groupes', label: 'Gestion des groupes', icon: Layers },
       { to: '/admin/knowledge-bank', label: 'Knowledge Bank', icon: Library },
-      { to: '/admin/participants', label: 'Participants', icon: Users },
-      { to: '/admin/groupes', label: 'Groupes', icon: Layers },
-      { to: '/admin/programmes', label: 'Programmes', icon: BookOpen },
-      { to: '/admin/generation', label: 'Génération (modèles)', icon: Sparkles },
-      { to: '/admin/formations', label: 'Formations & sessions', icon: GraduationCap },
+      { to: '/admin/documents', label: 'Gestion documentaire', icon: FileText },
+      { to: '/admin/programmes', label: 'Programmes', icon: ClipboardList },
+      { to: '/admin/participants', label: 'Participants (annuaire)', icon: Users },
       { to: '/admin/agenda', label: 'Agenda', icon: CalendarDays },
+      { to: '/admin/generation', label: 'Génération (modèles)', icon: Sparkles },
     ],
   },
   {
     label: 'OCTOGO AI',
     items: [
-      { to: '/admin/octogo-ai', label: 'Moteur IA (état)', icon: Cpu, end: true },
+      { to: '/admin/octogo-ai', label: 'Génération IA (état)', icon: Cpu, end: true },
       { to: '/admin/octogo-ai/programmes', label: 'Génération programmes', icon: Wand2 },
       { to: '/admin/octogo-ai/supports', label: 'Génération supports', icon: FileStack },
       { to: '/admin/octogo-ai/knowledge', label: 'AI Knowledge Bank', icon: Library },
       { to: '/admin/octogo-ai/evaluation', label: 'AI Évaluation', icon: ClipboardCheck },
-      { to: '/admin/octogo-ai/analyse', label: 'AI Analyse & Reporting', icon: LineChart },
+      { to: '/admin/octogo-ai/analyse', label: 'AI Analyse & Reporting', icon: BarChart3 },
     ],
   },
   {
-    label: 'Communication',
+    label: 'Communication et suivi',
     items: [
-      { to: '/admin/emails', label: 'Emails', icon: Mail },
       { to: '/admin/notifications', label: 'Notifications', icon: Bell },
-      { to: '/admin/activity', label: "Journal d'activité", icon: Activity },
+      { to: '/admin/emails', label: 'Emails', icon: Mail },
+      { to: '/admin/activites', label: "Journal d'activité", icon: Activity },
+      { to: '/admin/devis-activite', label: 'Devis & activité du site', icon: Receipt },
     ],
   },
   {
     label: 'Administration',
     items: [
-      { to: '/admin/users', label: 'Utilisateurs', icon: UserCog },
+      { to: '/admin/parametres', label: 'Paramètres et permissions', icon: Settings },
       { to: '/admin/parametres-ia', label: 'Paramètres IA', icon: Cpu },
-      { to: '/admin/settings', label: 'Paramètres', icon: Settings },
     ],
   },
 ]
@@ -77,7 +87,7 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
 
   const width = collapsed ? 72 : 260
 
-  const handleLogout = () => { logout(); window.location.href = '/' }
+  const handleLogout = () => { logout(); window.location.href = '/login' }
 
   const content = (
     <>

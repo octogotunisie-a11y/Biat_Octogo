@@ -5,6 +5,7 @@ import {
   ShieldCheck, Loader2, AlertCircle, X, Search, RefreshCw,
   CheckCircle2, XCircle, Mail, Phone, Building2, Clock
 } from 'lucide-react'
+import { API_ROOT } from '../config/api.js';
 
 /* ============================================================
    PALETTE BIAT
@@ -27,7 +28,7 @@ const C = {
   danger: '#C0392B',
 }
 
-const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api`
+const API = `${API_ROOT}/api`
 const getToken = () => localStorage.getItem('token') || ''
 
 const apiFetch = async (path, options = {}) => {

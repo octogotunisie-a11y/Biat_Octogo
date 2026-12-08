@@ -9,14 +9,20 @@ const app = express();
 const { PORT } = require('./config');
 
 // ==================== CONFIG ====================
+// Origines autorisées : CORS_ORIGINS (liste séparée par des virgules, ex.
+// https://biatoctogo.vercel.app). Vide : toutes les origines (comportement
+// historique). Le développement local (localhost, 127.0.0.1) est toujours admis.
+const ORIGINES = String(process.env.CORS_ORIGINS || '').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean);
 app.use(cors({
     origin: (origin, callback) => {
         if (!origin) return callback(null, true);
         if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return callback(null, true);
-        return callback(null, true);
+        if (!ORIGINES.length || ORIGINES.includes(origin)) return callback(null, true);
+        return callback(null, false);
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    // PATCH est utilisé par l'administration des comptes (changement de statut).
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));

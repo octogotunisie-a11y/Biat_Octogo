@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../../AuthContext.jsx'
 import StatCard from '../../components/admin/StatCard'
 import EmptyState from '../../components/admin/EmptyState'
+import { API_ROOT } from '../../config/api.js';
 
 const C = {
   navy: '#0A1F44',
@@ -27,7 +28,7 @@ const C = {
   danger: '#C0392B',
 }
 
-const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api`
+const API = `${API_ROOT}/api`
 const getToken = () => localStorage.getItem('token') || ''
 
 const apiFetch = async (path) => {
@@ -309,7 +310,7 @@ const DashboardAdmin = () => {
                   </h3>
                   <p style={{ fontSize: '0.78rem', color: C.muted, margin: 0 }}>Derniers événements</p>
                 </div>
-                <Link to="/admin/activity" style={{
+                <Link to="/admin/activites" style={{
                   fontSize: '0.78rem', fontWeight: 600, color: C.blue,
                   textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4,
                 }}>

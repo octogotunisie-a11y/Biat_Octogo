@@ -368,6 +368,20 @@ router.get('/attestations/:id.pdf', requireRole('collaborateur', 'admin'), (req,
 // ── Tableaux de bord ─────────────────────────────────────────────────────────
 function moisCle(d) { return d.slice(0, 7); }
 
+// Dernières actions du journal d'audit (lecture seule, sans détails techniques).
+const LIBELLES_ACTION = {
+    'compte.inscription': 'Demande d\'accès', 'compte.demande_approuvee': 'Demande approuvée', 'compte.demande_refusee': 'Demande refusée',
+    'compte.statut_modifie': 'Statut de compte modifié', 'compte.creation': 'Compte créé', 'compte.modification': 'Compte modifié',
+    'connexion.succes': 'Connexion', 'connexion.echec': 'Échec de connexion', 'deconnexion': 'Déconnexion',
+};
+function dernieresActivites(comptes) {
+    const noms = Object.fromEntries(comptes.map((u) => [String(u.id), P.nomCompte(u)]));
+    return require('../security/audit').audit.all().slice(-8).reverse().map((a) => ({
+        id: a.id, date: a.date || a.createdAt, action: a.action, libelle: LIBELLES_ACTION[a.action] || a.action,
+        acteur: noms[String(a.acteurId)] || null, cible: noms[String(a.cible)] || null,
+    }));
+}
+
 function tableauAdmin() {
     const comptes = P.users().all();
     const actifs = comptes.filter((u) => (u.status || 'actif') === 'actif');
@@ -417,6 +431,15 @@ function tableauAdmin() {
         parDomaine: Object.entries(parDomaine).map(([domaine, formations]) => ({ domaine, formations })),
         parFormation: P.rapport('formation'),
         prochainesSessions: prochaines,
+        comptes: {
+            total: comptes.length,
+            actifs: actifs.length,
+            enAttente: comptes.filter((u) => u.status === 'en_attente').length,
+            desactives: comptes.filter((u) => u.status === 'suspendu').length,
+            refuses: comptes.filter((u) => u.status === 'refuse').length,
+        },
+        participantsInscrits: inscrits.size,
+        dernieresActivites: dernieresActivites(comptes),
         aTraiter: {
             formationsEnValidation: statuts.en_validation,
             comptesEnAttente: comptes.filter((u) => u.status === 'en_attente').length,
@@ -485,6 +508,131 @@ function tableauCollaborateur(user) {
             .sort((a, b) => (a.date + a.heureDebut).localeCompare(b.date + b.heureDebut)).slice(0, 5),
     };
 }
+
+// ── Exercices et activités ──────────────────────────────────────────────────
+// Créés par le formateur (ou l'admin) sur une formation qu'il pilote, en
+// brouillon ou publiés. Seules les activités publiées sont visibles des
+// collaborateurs inscrits à la formation.
+const activites = () => require('../store').collection('activites');
+const TYPES_ACTIVITE = { exercice: 'Exercice', etude_de_cas: 'Étude de cas', mise_en_situation: 'Mise en situation', lecture: 'Lecture', atelier: 'Atelier', autre: 'Autre' };
+
+function lireActivite(b, erreurs) {
+    const titre = P.texte(b.titre, 200);
+    if (!titre) erreurs.push('Le titre est obligatoire.');
+    const type = TYPES_ACTIVITE[b.type] ? b.type : 'exercice';
+    const statut = b.statut === 'publiee' ? 'publiee' : 'brouillon';
+    const echeance = b.echeance && /^\d{4}-\d{2}-\d{2}$/.test(b.echeance) ? b.echeance : null;
+    const dureeMinutes = b.dureeMinutes === '' || b.dureeMinutes == null ? null : Number(b.dureeMinutes);
+    if (dureeMinutes !== null && (!Number.isFinite(dureeMinutes) || dureeMinutes < 0 || dureeMinutes > 10000)) erreurs.push('Durée invalide.');
+    return { titre, type, statut, echeance, dureeMinutes, consigne: P.texte(b.consigne, 10000), sessionId: b.sessionId || null };
+}
+const presenterActivite = (a, formations) => ({ ...a, typeLibelle: TYPES_ACTIVITE[a.type] || a.type, formation: (formations[String(a.formationId)] || {}).titre || 'Formation supprimée' });
+
+router.get('/activites', equipe, (req, res) => {
+    const fs = P.formationsDe(req.user);
+    const parId = Object.fromEntries(fs.map((f) => [String(f.id), f]));
+    const liste = activites().find((a) => parId[String(a.formationId)])
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+        .map((a) => presenterActivite(a, parId));
+    res.json({ success: true, activites: liste, types: TYPES_ACTIVITE, formations: fs.filter(P.visible).map((f) => ({ id: f.id, titre: f.titre })) });
+});
+
+router.post('/formations/:id/activites', equipe, formationPilotable, (req, res) => {
+    const erreurs = [];
+    const d = lireActivite(req.body || {}, erreurs);
+    if (erreurs.length) return refus(res, 400, erreurs[0]);
+    const a = activites().insert({ ...d, formationId: Number(req.formation.id), auteurId: req.user.id, publieLe: d.statut === 'publiee' ? new Date().toISOString() : null });
+    journaliser(req, 'activite.creation', { cible: a.id, details: { formationId: a.formationId, statut: a.statut } });
+    res.status(201).json({ success: true, activite: presenterActivite(a, { [String(req.formation.id)]: req.formation }) });
+});
+
+function activitePilotable(req, res, next) {
+    const a = activites().findById(req.params.aid);
+    if (!a) return refus(res, 404, 'Activité introuvable');
+    const f = P.formations().findById(a.formationId);
+    if (!f || !P.peutPiloter(f, req.user)) return refus(res, 403, 'Vous n\'intervenez pas sur cette formation.');
+    req.activite = a; req.formation = f;
+    next();
+}
+
+router.put('/activites/:aid', equipe, activitePilotable, (req, res) => {
+    const erreurs = [];
+    const d = lireActivite({ ...req.activite, ...(req.body || {}) }, erreurs);
+    if (erreurs.length) return refus(res, 400, erreurs[0]);
+    let formationId = req.activite.formationId;
+    if (req.body && req.body.formationId && Number(req.body.formationId) !== Number(formationId)) {
+        const f2 = P.formations().findById(req.body.formationId);
+        if (!f2 || !P.peutPiloter(f2, req.user)) return refus(res, 403, 'Vous n\'intervenez pas sur la formation choisie.');
+        formationId = Number(f2.id);
+    }
+    const publieLe = d.statut === 'publiee' ? (req.activite.publieLe || new Date().toISOString()) : null;
+    const a = activites().update(req.activite.id, { ...d, formationId, publieLe });
+    journaliser(req, 'activite.modification', { cible: a.id, details: { statut: a.statut } });
+    const f = P.formations().findById(formationId);
+    res.json({ success: true, activite: presenterActivite(a, { [String(formationId)]: f }) });
+});
+
+router.delete('/activites/:aid', equipe, activitePilotable, (req, res) => {
+    activites().remove(req.activite.id);
+    journaliser(req, 'activite.suppression', { cible: req.activite.id });
+    res.json({ success: true });
+});
+
+router.get('/mes-activites', collab, (req, res) => {
+    const parId = Object.fromEntries(P.formationsDe(req.user).map((f) => [String(f.id), f]));
+    const liste = activites().find((a) => parId[String(a.formationId)] && a.statut === 'publiee')
+        .sort((a, b) => String(a.echeance || '9999').localeCompare(String(b.echeance || '9999')))
+        .map((a) => presenterActivite(a, parId));
+    res.json({ success: true, activites: liste });
+});
+
+// ── Budget et indicateurs d'efficacité (administrateur) ─────────────────────
+// Budget prévu et coût réel saisis par l'administrateur. Aucun ROI financier
+// n'est calculé : il faudrait des données de gains (productivité, conformité,
+// chiffre d'affaires) que la plateforme ne possède pas. On présente les coûts
+// et les indicateurs pédagogiques mesurés, rien d'estimé.
+const budgets = () => require('../store').collection('budgets');
+const montant = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
+
+router.get('/budget', admin, (req, res) => {
+    const parFormation = Object.fromEntries(budgets().all().map((b) => [String(b.formationId), b]));
+    const lignes = P.formations().all().filter((f) => f.statut !== 'annulee' || parFormation[String(f.id)]).map((f) => {
+        const b = parFormation[String(f.id)] || {};
+        const participants = (f.participantIds || []).length;
+        const presence = P.tauxPresence(P.presences().find((p) => Number(p.formationId) === Number(f.id)));
+        const comp = P.competencesAvantApres([Number(f.id)]).filter((c) => c.progression !== null);
+        const attestations = P.ids(f.participantIds).filter((pid) => (P.eligibiliteAttestation(f, pid) || {}).eligible).length;
+        const cout = Number.isFinite(b.coutReel) ? b.coutReel : null;
+        return {
+            formationId: f.id, titre: f.titre, statut: f.statut, domaine: f.domaine || '',
+            budgetPrevu: Number.isFinite(b.budgetPrevu) ? b.budgetPrevu : null, coutReel: cout,
+            ecart: Number.isFinite(b.budgetPrevu) && cout !== null ? P.arrondi(cout - b.budgetPrevu, 2) : null,
+            participants,
+            coutParParticipant: cout !== null && participants ? P.arrondi(cout / participants, 2) : null,
+            tauxPresence: presence.saisies ? presence.taux : null, progressionCompetences: comp.length ? P.arrondi(P.moyenne(comp.map((c) => c.progression)), 2) : null,
+            attestations, commentaire: b.commentaire || '', majLe: b.updatedAt || null,
+        };
+    });
+    const somme = (k) => lignes.reduce((t, l) => t + (Number.isFinite(l[k]) ? l[k] : 0), 0);
+    res.json({
+        success: true, lignes, devise: process.env.DEVISE || 'TND',
+        totaux: { budgetPrevu: P.arrondi(somme('budgetPrevu'), 2), coutReel: P.arrondi(somme('coutReel'), 2), renseignees: lignes.filter((l) => l.budgetPrevu !== null || l.coutReel !== null).length, formations: lignes.length },
+        roiFinancier: { calcule: false, raison: 'Le ROI financier demande des données de gains (productivité, conformité, revenus) qui ne sont pas encore disponibles dans la plateforme.' },
+    });
+});
+
+router.put('/formations/:id/budget', admin, formationPilotable, (req, res) => {
+    const b = req.body || {};
+    const budgetPrevu = montant(b.budgetPrevu); const coutReel = montant(b.coutReel);
+    for (const [nom, v] of [['Budget prévu', budgetPrevu], ['Coût réel', coutReel]]) {
+        if (v !== null && (!Number.isFinite(v) || v < 0 || v > 1e9)) return refus(res, 400, `${nom} invalide.`);
+    }
+    const existant = budgets().findOne((x) => Number(x.formationId) === Number(req.formation.id));
+    const donnees = { formationId: Number(req.formation.id), budgetPrevu, coutReel, commentaire: P.texte(b.commentaire, 1000) };
+    const r = existant ? budgets().update(existant.id, donnees) : budgets().insert(donnees);
+    journaliser(req, 'budget.modification', { cible: req.formation.id, details: { budgetPrevu, coutReel } });
+    res.json({ success: true, budget: r });
+});
 
 router.get('/tableau-de-bord', (req, res) => {
     const r = req.user.role;

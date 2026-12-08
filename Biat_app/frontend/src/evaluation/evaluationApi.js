@@ -1,3 +1,4 @@
+import { API_ROOT } from '../config/api.js';
 // frontend/src/evaluation/evaluationApi.js
 // -----------------------------------------------------------------------------
 // Accès réseau du module Évaluation.
@@ -12,7 +13,7 @@ const HOST = (window.location.hostname === 'localhost' || window.location.hostna
     ? '127.0.0.1'
     : window.location.hostname;
 
-const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api/evaluation`;
+const API = `${API_ROOT}/api/evaluation`;
 const TIMEOUT_MS = 12000;
 
 async function appel(chemin, options = {}) {

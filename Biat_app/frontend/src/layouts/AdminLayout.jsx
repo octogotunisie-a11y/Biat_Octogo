@@ -34,8 +34,8 @@ const AdminLayout = () => {
     )
   }
 
+  // Les droits sont vérifiés par RoleGuard (App.jsx) et par le serveur.
   if (!user) return <Navigate to="/login" replace />
-  if (user.role !== 'admin') return <Navigate to="/dashboard-client" replace />
 
   return (
     <div style={{

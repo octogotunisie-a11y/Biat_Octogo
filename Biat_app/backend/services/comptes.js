@@ -25,6 +25,7 @@ function profilDepuis(role, b = {}) {
             departement: txt(b.departement, 120),
             fonction: txt(b.fonction, 120),
             matricule: txt(b.matricule, 40),
+            telephone: txt(b.telephone, 30),
         };
     }
     if (role === ROLES.FORMATEUR) {
@@ -34,13 +35,16 @@ function profilDepuis(role, b = {}) {
             experience: txt(b.experience, 2000),
             presentation: txt(b.presentation, 4000),
             competences: liste(b.competences),
+            telephone: txt(b.telephone, 30),
         };
     }
     return {};
 }
 
 // Renvoie la liste des erreurs de saisie (tableau vide si tout est valide).
-function validerSaisie(role, b, { motDePasseRequis = true } = {}) {
+// inscription : true pour l'inscription publique (champs de profil facultatifs,
+// confirmation du mot de passe contrôlée côté serveur).
+function validerSaisie(role, b, { motDePasseRequis = true, inscription = false } = {}) {
     const erreurs = [];
     if (!ROLES_VALIDES.includes(role)) erreurs.push('Rôle invalide.');
     if (!txt(b.prenom)) erreurs.push('Le prénom est obligatoire.');
@@ -50,7 +54,10 @@ function validerSaisie(role, b, { motDePasseRequis = true } = {}) {
     if (motDePasseRequis || b.password) {
         const err = controlerPolitique(b.password);
         if (err) erreurs.push(err);
+        if (inscription && b.confirmation !== undefined && b.confirmation !== b.password) erreurs.push('Les deux mots de passe ne correspondent pas.');
     }
+    if (b.telephone && !/^[+0-9 ().-]{6,30}$/.test(String(b.telephone))) erreurs.push('Numéro de téléphone invalide.');
+    if (inscription) return erreurs;
     if (role === ROLES.COLLABORATEUR) {
         if (!txt(b.departement)) erreurs.push('Le département ou service est obligatoire.');
         if (!txt(b.fonction)) erreurs.push('La fonction est obligatoire.');

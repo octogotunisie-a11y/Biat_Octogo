@@ -78,8 +78,8 @@ export function AIAnalyse() {
         'Détection des groupes en difficulté et recommandations',
       ]}
       disponible={[
-        ['Tableau de bord : indicateurs calculés sur les données réelles', '/admin'],
-        ['Exports des indicateurs', '/admin'],
+        ['Tableau de bord : indicateurs calculés sur les données réelles', '/admin/dashboard'],
+        ['Exports des indicateurs', '/admin/analytics'],
       ]} />
   )
 }
@@ -113,8 +113,8 @@ export function AssistantApprentissage() {
         'Rappels adaptés à votre progression',
       ]}
       disponible={[
-        ['Votre parcours : formations à faire, en cours et terminées', '/collaborateur'],
-        ['Vos évaluations et compétences', '/collaborateur'],
+        ['Votre parcours : formations à faire, en cours et terminées', '/collaborateur/parcours'],
+        ['Vos évaluations et compétences', '/collaborateur/competences'],
       ]} />
   )
 }

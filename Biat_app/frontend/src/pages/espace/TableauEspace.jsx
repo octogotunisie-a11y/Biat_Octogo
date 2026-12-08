@@ -26,7 +26,7 @@ export function TableauFormateur() {
       {(c.presencesASaisir > 0 || c.resultatsASaisir > 0) && (
         <Alerte type="info">
           À faire : {[c.presencesASaisir && `${c.presencesASaisir} feuille(s) de présence`, c.resultatsASaisir && `${c.resultatsASaisir} résultat(s) d'évaluation`].filter(Boolean).join(' et ')} à saisir.{' '}
-          <Link to="/formateur/suivi" style={{ fontWeight: 700 }}>Ouvrir le suivi</Link>
+          <Link to="/formateur/formations" style={{ fontWeight: 700 }}>Ouvrir le suivi</Link>
         </Alerte>
       )}
       <GrilleTuiles min={150}>
@@ -43,7 +43,7 @@ export function TableauFormateur() {
         <ProchainesSessions sessions={d.prochainesSessions} />
         <Carte titre="Évolution des compétences de mes participants"><AvantApres competences={d.competences} hauteur={200} /></Carte>
       </div>
-      <Carte titre="Mes formations" action={<Link to="/formateur/suivi" style={lien}>Suivi pédagogique</Link>}>
+      <Carte titre="Mes formations" action={<Link to="/formateur/formations" style={lien}>Suivi pédagogique</Link>}>
         <Tableau cle="cle" lignes={d.formations} vide="Aucune formation ne vous est encore affectée." colonnes={[
           ['libelle', 'Formation', (v) => <strong style={{ color: C.navy }}>{v}</strong>], ['statut', 'Statut', (v) => <StatutFormation s={v} />],
           ['participants', 'Participants'], ['tauxPresence', 'Présence', (v) => fmt(v, ' %')], ['moyenne', 'Moyenne', (v) => fmt(v, ' %')],

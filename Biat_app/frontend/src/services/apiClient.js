@@ -1,3 +1,4 @@
+import { API_ROOT } from '../config/api.js';
 // frontend/src/services/apiClient.js
 // -----------------------------------------------------------------------------
 // Client HTTP centralisé. Aucun composant ne fait `fetch` directement.
@@ -10,7 +11,7 @@
 // existants (adminService.js, documentsService.js) qui les utilisaient déjà.
 // -----------------------------------------------------------------------------
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+export const API_BASE = API_ROOT;
 
 // ---------------------------------------------------------- Fonction principale
 export async function api(path, { method = 'GET', body, headers = {}, isForm = false } = {}) {

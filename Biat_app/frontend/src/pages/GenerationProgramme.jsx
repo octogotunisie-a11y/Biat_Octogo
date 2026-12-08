@@ -7,6 +7,7 @@ import {
   AlertCircle, Loader2, Plus, Trash2, ChevronRight, Calendar,
   UserCheck, Receipt, CreditCard, BarChart3, Eye, X, Save
 } from 'lucide-react'
+import { API_ROOT } from '../config/api.js';
 
 /* ============================================================
    PALETTE BIAT
@@ -30,7 +31,7 @@ const C = {
   border: '#DCE3EC',
 }
 
-const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api/generation`
+const API = `${API_ROOT}/api/generation`
 
 /* ============================================================
    HELPERS

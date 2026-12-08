@@ -4,7 +4,7 @@ import { useAuth } from '../AuthContext.jsx'
 import { accueilPour, controlerMotDePasse } from '../config/roles.js'
 import {
   Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, User, Building2,
-  Briefcase, ShieldCheck, Sparkles, ArrowRight, GraduationCap, Users, CheckCircle2, IdCard,
+  Briefcase, ShieldCheck, Sparkles, ArrowRight, GraduationCap, Users, CheckCircle2, IdCard, Phone,
 } from 'lucide-react'
 
 const C = {
@@ -24,7 +24,7 @@ const iconStyle = { position: 'absolute', left: 13, top: '50%', transform: 'tran
 const TYPES = [
   {
     role: 'collaborateur', titre: 'Collaborateur', icone: Users,
-    texte: 'Suivez vos formations, vos ressources et votre progression.',
+    texte: 'Suivez vos formations, vos ressources et votre progression. Accès après validation par un administrateur.',
   },
   {
     role: 'formateur', titre: 'Formateur', icone: GraduationCap,
@@ -33,15 +33,15 @@ const TYPES = [
 ]
 
 const VIDE = {
-  prenom: '', nom: '', email: '', password: '', confirm: '',
+  prenom: '', nom: '', email: '', telephone: '', password: '', confirm: '',
   departement: '', fonction: '', matricule: '',
   specialite: '', domainesExpertise: '', experience: '', presentation: '', competences: '',
 }
 
-function Champ({ label, icone: Icone, requis, children }) {
+function Champ({ label, icone: Icone, requis, id, children }) {
   return (
     <div>
-      <label style={labelStyle}>{label}{requis ? ' *' : ''}</label>
+      <label style={labelStyle} htmlFor={id}>{label}{requis ? ' *' : ' (facultatif)'}</label>
       <div style={{ position: 'relative' }}>
         {Icone && <Icone size={17} style={iconStyle} />}
         {children}
@@ -69,13 +69,18 @@ const Register = () => {
   const submit = async (e) => {
     e.preventDefault()
     setError('')
+    if (!form.prenom.trim() || !form.nom.trim() || !form.email.trim()) return setError('Le nom, le prénom et l\'adresse e-mail sont obligatoires.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) return setError('Adresse e-mail invalide.')
+    if (form.telephone && !/^[+0-9 ().-]{6,30}$/.test(form.telephone)) return setError('Numéro de téléphone invalide.')
     if (form.password !== form.confirm) return setError('Les mots de passe ne correspondent pas.')
     const errMdp = controlerMotDePasse(form.password)
     if (errMdp) return setError(errMdp)
     setLoading(true)
     try {
       const { confirm, ...donnees } = form
-      const result = await register({ ...donnees, role })
+      // La confirmation est aussi vérifiée par le serveur. Le rôle envoyé n'est
+      // qu'une demande : le serveur refuse « admin » et l'administrateur confirme.
+      const result = await register({ ...donnees, confirmation: confirm, role })
       if (result.success && result.enAttente) {
         setAttente(result.message)
       } else if (result.success) {
@@ -110,7 +115,7 @@ const Register = () => {
             <Sparkles size={13} /> BIAT Skills Academy
           </div>
           <h1 style={{ fontSize: 'clamp(1.8rem, 3.4vw, 2.4rem)', fontWeight: 800, lineHeight: 1.15, marginBottom: '1rem' }}>
-            Rejoignez la plateforme Octogo AI.
+            Rejoignez BIAT Skills Academy.
           </h1>
           <p style={{ fontSize: '1rem', color: 'rgba(255,255,255,0.78)', lineHeight: 1.7, marginBottom: '2rem' }}>
             Un espace dédié à chaque profil pour créer, suivre et faire vivre les formations.
@@ -118,7 +123,7 @@ const Register = () => {
           {[
             { icon: ShieldCheck, text: 'Accès contrôlé selon votre rôle' },
             { icon: Building2, text: 'Formations et ressources de votre organisation' },
-            { icon: Sparkles, text: 'Assistant pédagogique fondé sur vos sources' },
+            { icon: Sparkles, text: 'Assistant pédagogique : IA non activée — intégration prévue' },
           ].map(({ icon: Icon, text }) => (
             <div key={text} style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.92rem', marginBottom: 12 }}>
               <span style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#F6C68A' }}>
@@ -136,13 +141,13 @@ const Register = () => {
           {attente ? (
             <div style={{ background: C.white, border: `1px solid ${C.border}`, borderRadius: 14, padding: '2rem', textAlign: 'center' }}>
               <CheckCircle2 size={42} color={C.success} style={{ marginBottom: 12 }} />
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: C.navy, marginBottom: 8 }}>Demande enregistrée</h2>
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: C.navy, marginBottom: 8 }}>Demande enregistrée — en attente d'approbation</h2>
               <p style={{ color: C.muted, lineHeight: 1.6, marginBottom: 20 }}>{attente}</p>
               <Link to="/login" style={{ color: C.blue, fontWeight: 700, textDecoration: 'none' }}>Retour à la connexion</Link>
             </div>
           ) : (
             <>
-              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: C.navy, marginBottom: 6 }}>Créer un compte</h2>
+              <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: C.navy, marginBottom: 6 }}>Demande d'accès</h2>
               <p style={{ fontSize: '0.92rem', color: C.muted, marginBottom: '1.5rem' }}>
                 {role ? `Compte ${type.titre}` : 'Choisissez le type de compte à créer.'}
               </p>
@@ -180,29 +185,32 @@ const Register = () => {
               {role && (
                 <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <Champ label="Prénom" icone={User} requis>
-                      <input value={form.prenom} onChange={update('prenom')} required autoComplete="given-name" style={inputStyle()} />
+                    <Champ label="Prénom" icone={User} requis id="s-prenom">
+                      <input id="s-prenom" value={form.prenom} onChange={update('prenom')} required autoComplete="given-name" style={inputStyle()} />
                     </Champ>
-                    <Champ label="Nom" requis>
-                      <input value={form.nom} onChange={update('nom')} required autoComplete="family-name" style={inputStyle(false)} />
+                    <Champ label="Nom" requis id="s-nom">
+                      <input id="s-nom" value={form.nom} onChange={update('nom')} required autoComplete="family-name" style={inputStyle(false)} />
                     </Champ>
                   </div>
-                  <Champ label={role === 'collaborateur' ? 'Adresse e-mail professionnelle' : 'Adresse e-mail'} icone={Mail} requis>
-                    <input type="email" value={form.email} onChange={update('email')} required autoComplete="email" style={inputStyle()} />
+                  <Champ label="Adresse e-mail professionnelle" icone={Mail} requis id="s-email">
+                    <input id="s-email" type="email" value={form.email} onChange={update('email')} required autoComplete="email" style={inputStyle()} />
+                  </Champ>
+                  <Champ label="Téléphone" icone={Phone} id="s-tel">
+                    <input id="s-tel" type="tel" value={form.telephone} onChange={update('telephone')} autoComplete="tel" style={inputStyle()} />
                   </Champ>
 
                   {role === 'collaborateur' && (
                     <>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                        <Champ label="Département ou service" icone={Building2} requis>
-                          <input value={form.departement} onChange={update('departement')} required style={inputStyle()} />
+                        <Champ label="Département ou service" icone={Building2} id="s-dep">
+                          <input id="s-dep" value={form.departement} onChange={update('departement')} style={inputStyle()} />
                         </Champ>
-                        <Champ label="Fonction occupée" icone={Briefcase} requis>
-                          <input value={form.fonction} onChange={update('fonction')} required style={inputStyle()} />
+                        <Champ label="Fonction occupée" icone={Briefcase} id="s-fonction">
+                          <input id="s-fonction" value={form.fonction} onChange={update('fonction')} style={inputStyle()} />
                         </Champ>
                       </div>
-                      <Champ label="Identifiant professionnel (matricule)" icone={IdCard}>
-                        <input value={form.matricule} onChange={update('matricule')} style={inputStyle()} />
+                      <Champ label="Identifiant professionnel (matricule)" icone={IdCard} id="s-matricule">
+                        <input id="s-matricule" value={form.matricule} onChange={update('matricule')} style={inputStyle()} />
                       </Champ>
                     </>
                   )}
@@ -210,35 +218,35 @@ const Register = () => {
                   {role === 'formateur' && (
                     <>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                        <Champ label="Spécialité" icone={GraduationCap} requis>
-                          <input value={form.specialite} onChange={update('specialite')} required style={inputStyle()} />
+                        <Champ label="Spécialité" icone={GraduationCap} id="s-specialite">
+                          <input id="s-specialite" value={form.specialite} onChange={update('specialite')} style={inputStyle()} />
                         </Champ>
-                        <Champ label="Domaines d'expertise" requis>
-                          <input value={form.domainesExpertise} onChange={update('domainesExpertise')} required placeholder="Séparés par des virgules" style={inputStyle(false)} />
+                        <Champ label="Domaines d'expertise" id="s-domaines">
+                          <input id="s-domaines" value={form.domainesExpertise} onChange={update('domainesExpertise')} placeholder="Séparés par des virgules" style={inputStyle(false)} />
                         </Champ>
                       </div>
-                      <Champ label="Expérience professionnelle">
-                        <textarea value={form.experience} onChange={update('experience')} rows={3} style={{ ...inputStyle(false), resize: 'vertical' }} />
+                      <Champ label="Expérience professionnelle" id="s-exp">
+                        <textarea id="s-exp" value={form.experience} onChange={update('experience')} rows={3} style={{ ...inputStyle(false), resize: 'vertical' }} />
                       </Champ>
-                      <Champ label="Présentation">
-                        <textarea value={form.presentation} onChange={update('presentation')} rows={3} style={{ ...inputStyle(false), resize: 'vertical' }} />
+                      <Champ label="Présentation" id="s-pres">
+                        <textarea id="s-pres" value={form.presentation} onChange={update('presentation')} rows={3} style={{ ...inputStyle(false), resize: 'vertical' }} />
                       </Champ>
-                      <Champ label="Compétences">
-                        <input value={form.competences} onChange={update('competences')} placeholder="Séparées par des virgules" style={inputStyle(false)} />
+                      <Champ label="Compétences" id="s-comp">
+                        <input id="s-comp" value={form.competences} onChange={update('competences')} placeholder="Séparées par des virgules" style={inputStyle(false)} />
                       </Champ>
                     </>
                   )}
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <Champ label="Mot de passe" icone={Lock} requis>
-                      <input type={showPassword ? 'text' : 'password'} value={form.password} onChange={update('password')} required autoComplete="new-password" style={{ ...inputStyle(), paddingRight: 42 }} />
+                    <Champ label="Mot de passe" icone={Lock} requis id="s-mdp">
+                      <input id="s-mdp" type={showPassword ? 'text' : 'password'} value={form.password} onChange={update('password')} required autoComplete="new-password" style={{ ...inputStyle(), paddingRight: 42 }} />
                       <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                         style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: C.muted }}>
                         {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                       </button>
                     </Champ>
-                    <Champ label="Confirmation" icone={Lock} requis>
-                      <input type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={update('confirm')} required autoComplete="new-password" style={inputStyle()} />
+                    <Champ label="Confirmation du mot de passe" icone={Lock} requis id="s-confirm">
+                      <input id="s-confirm" type={showPassword ? 'text' : 'password'} value={form.confirm} onChange={update('confirm')} required autoComplete="new-password" style={inputStyle()} />
                     </Champ>
                   </div>
                   <p style={{ fontSize: '0.76rem', color: C.muted, marginTop: -6 }}>
@@ -251,7 +259,7 @@ const Register = () => {
                     fontWeight: 700, fontSize: '0.95rem', cursor: loading ? 'wait' : 'pointer', fontFamily: 'inherit',
                   }}>
                     {loading ? <Loader2 size={17} className="animate-spin" /> : <ArrowRight size={17} />}
-                    {loading ? 'Création du compte…' : `Créer mon compte ${type.titre.toLowerCase()}`}
+                    {loading ? 'Envoi de la demande…' : `Demander un accès ${type.titre.toLowerCase()}`}
                   </button>
                 </form>
               )}

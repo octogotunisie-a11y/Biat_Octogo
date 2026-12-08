@@ -52,8 +52,8 @@ const Chatbot = () => {
     // Login/Register
     'connexion': { path: '/login', nom: 'Connexion', emoji: '🔐' },
     'login': { path: '/login', nom: 'Connexion', emoji: '🔐' },
-    'inscription': { path: '/register', nom: 'Inscription', emoji: '📝' },
-    'register': { path: '/register', nom: 'Inscription', emoji: '📝' }
+    'inscription': { path: '/signup', nom: 'Inscription', emoji: '📝' },
+    'register': { path: '/signup', nom: 'Inscription', emoji: '📝' }
   };
 
   // Mots-clés pour les informations générales

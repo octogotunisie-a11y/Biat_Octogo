@@ -11,6 +11,8 @@ import { ROLES } from '../../config/roles.js'
 import { get } from '../../services/apiClient.js'
 import { C, Carte, Alerte, Chargement, Pastille } from '../../components/ui/kit.jsx'
 import { TableauFormateur, TableauCollaborateur } from './TableauEspace.jsx'
+import { BlocNotifications, BlocDocuments, DernieresEvaluations } from './PagesCollaborateur.jsx'
+import { DernieresActivites } from './PagesFormateur.jsx'
 
 const STATUT = {
   publiee: ['À venir', C.blue, C.blueLight],
@@ -81,18 +83,24 @@ const Info = ({ label, valeur }) => (
 export default function AccueilEspace() {
   const { user } = useAuth()
   const p = user.profil || {}
-  const base = ROLES[user.role].accueil
+  const base = `/${user.role}`
   const liste = (v) => (Array.isArray(v) ? v.join(', ') : v)
 
   return (
     <div style={{ display: 'grid', gap: 20, maxWidth: 1200 }}>
       <div>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy, margin: 0 }}>Tableau de bord</h1>
-        <p style={{ color: C.muted, marginTop: 6 }}>Espace {ROLES[user.role].libelle.toLowerCase()} — Octogo AI, BIAT Skills Academy</p>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy, margin: 0 }}>Bonjour {user.prenom || (user.name || '').split(' ')[0]}</h1>
+        <p style={{ color: C.muted, marginTop: 6 }}>Tableau de bord — espace {ROLES[user.role].libelle.toLowerCase()}, BIAT Skills Academy</p>
       </div>
 
       {user.role === 'formateur' && <TableauFormateur />}
       {user.role === 'collaborateur' && <TableauCollaborateur />}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
+        <BlocNotifications />
+        {user.role === 'collaborateur' ? <DernieresEvaluations /> : <DernieresActivites />}
+        <BlocDocuments base={base} />
+      </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
         <Carte titre="Mon profil" action={<Link to={`${base}/profil`} style={{ color: C.blue, fontWeight: 600, fontSize: '0.85rem', textDecoration: 'none' }}>Modifier</Link>}>

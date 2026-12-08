@@ -2,7 +2,7 @@
 // (GET /api/pedagogie/tableau-de-bord). Aucune donnée simulée.
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, UserCheck, GraduationCap, PlayCircle, CheckCircle2, CalendarClock, Percent, TrendingUp, ClipboardCheck, AlertTriangle, Download, RefreshCw } from 'lucide-react'
+import { UserCog, UserPlus, UserX, Activity, Users, UserCheck, GraduationCap, PlayCircle, CheckCircle2, CalendarClock, Percent, TrendingUp, ClipboardCheck, AlertTriangle, Download, RefreshCw } from 'lucide-react'
 import { get } from '../../services/apiClient.js'
 import { useAuth } from '../../AuthContext.jsx'
 import { C, Carte, Alerte, Chargement, Bouton } from '../../components/ui/kit.jsx'
@@ -21,9 +21,9 @@ export default function TableauDeBordAdmin() {
   const t = d.aTraiter
   const aTraiter = [
     [t.formationsEnValidation, 'formation(s) à valider', '/admin/formations'],
-    [t.comptesEnAttente, 'compte(s) formateur en attente', '/admin/users'],
+    [t.comptesEnAttente, 'demande(s) d\'accès en attente', '/admin/demandes'],
     [t.documentsKBEnAttente, 'document(s) Knowledge Bank à valider', '/admin/knowledge-bank'],
-    [t.presencesASaisir, 'session(s) passée(s) sans présences complètes', '/admin/suivi-pedagogique'],
+    [t.presencesASaisir, 'session(s) passée(s) sans présences complètes', '/admin/analytics'],
   ].filter(([n]) => n > 0)
   const statuts = Object.entries(d.statuts).filter(([, n]) => n > 0).map(([s, n]) => ({ statut: STATUTS_FORMATION[s].libelle, formations: n }))
 
@@ -52,6 +52,13 @@ export default function TableauDeBordAdmin() {
       )}
 
       <GrilleTuiles min={165}>
+        <Tuile icone={UserCog} libelle="Comptes" valeur={d.comptes.total} detail={`${d.comptes.actifs} actif(s)`} />
+        <Tuile icone={UserPlus} libelle="Demandes en attente" valeur={d.comptes.enAttente} accent={C.orange} detail={<Link to="/admin/demandes" style={{ color: C.blue }}>Traiter les demandes</Link>} />
+        <Tuile icone={UserX} libelle="Comptes désactivés" valeur={d.comptes.desactives} detail={`${d.comptes.refuses} demande(s) refusée(s)`} />
+        <Tuile icone={Users} libelle="Participants" valeur={d.participantsInscrits} detail="inscrits aux formations publiées" />
+      </GrilleTuiles>
+
+      <GrilleTuiles min={165}>
         <Tuile icone={Users} libelle="Collaborateurs" valeur={c.collaborateurs} detail={`${c.collaborateursInscrits} inscrit(s) à une formation`} />
         <Tuile icone={UserCheck} libelle="Formateurs" valeur={c.formateurs} detail="comptes actifs" />
         <Tuile icone={GraduationCap} libelle="Formations" valeur={c.formations} detail={`${c.formationsAVenir} à venir`} />
@@ -77,18 +84,32 @@ export default function TableauDeBordAdmin() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(280px, 1fr)', gap: 16 }} className="grille-2-1">
-        <Carte titre="Compétences : avant / après formation" action={<Link to="/admin/suivi-pedagogique" style={{ fontSize: '0.8rem', color: C.blue, fontWeight: 600 }}>Référentiel et rapports</Link>}>
+        <Carte titre="Compétences : avant / après formation" action={<Link to="/admin/analytics" style={{ fontSize: '0.8rem', color: C.blue, fontWeight: 600 }}>Référentiel et rapports</Link>}>
           <AvantApres competences={d.competences} />
         </Carte>
         <ProchainesSessions sessions={d.prochainesSessions} />
       </div>
 
-      <Carte titre="Indicateurs par formation" action={<Link to="/admin/suivi-pedagogique" style={{ fontSize: '0.8rem', color: C.blue, fontWeight: 600 }}>Par groupe ou collaborateur</Link>}>
+      <Carte titre="Indicateurs par formation" action={<Link to="/admin/analytics" style={{ fontSize: '0.8rem', color: C.blue, fontWeight: 600 }}>Par groupe ou collaborateur</Link>}>
         <Tableau cle="cle" lignes={d.parFormation} vide="Aucune formation publiée." colonnes={[
           ['libelle', 'Formation'], ['statut', 'Statut', (v) => <StatutFormation s={v} />], ['participants', 'Participants'],
           ['tauxPresence', 'Présence', (v) => fmt(v, ' %')], ['moyenne', 'Moyenne', (v) => fmt(v, ' %')],
           ['progressionCompetences', 'Progression', (v) => (v === null ? '—' : `${v > 0 ? '+' : ''}${fmt(v)} niv.`)],
         ]} />
+      </Carte>
+      <Carte titre="Dernières activités" action={<Link to="/admin/activites" style={{ fontSize: '0.8rem', color: C.blue, fontWeight: 600 }}>Journal complet</Link>}>
+        {d.dernieresActivites.length === 0 ? <p style={{ color: C.muted, margin: 0 }}>Aucune activité enregistrée.</p> : (
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {d.dernieresActivites.map((a) => (
+              <li key={a.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 0', borderBottom: `1px solid ${C.border}`, fontSize: '0.85rem' }}>
+                <Activity size={15} color={C.muted} />
+                <span style={{ color: C.muted, minWidth: 120 }}>{a.date ? new Date(a.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</span>
+                <strong style={{ color: C.navy }}>{a.libelle}</strong>
+                <span style={{ color: C.text }}>{[a.acteur, a.cible && a.cible !== a.acteur ? `→ ${a.cible}` : null].filter(Boolean).join(' ')}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Carte>
       <style>{'@media (max-width: 900px) { .grille-2-1 { grid-template-columns: 1fr !important; } }'}</style>
     </div>
