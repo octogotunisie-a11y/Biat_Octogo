@@ -2,7 +2,8 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
-const jwt = require('jsonwebtoken');
+const helmet = require('helmet');
+const { executerMigrations } = require('./store/migrate');
 
 const app = express();
 const { PORT } = require('./config');
@@ -18,13 +19,16 @@ app.use(cors({
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(express.json({ limit: '50mb' }));
+
+// Migrations des données JSON (une seule fois chacune, voir store/migrations/).
+executerMigrations();
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-const { JWT_SECRET } = require('./config');
 
 // ==================== DOSSIERS ====================
-const dataDir = path.join(__dirname, 'data');
+const dataDir = require('./store').DATA_DIR;
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 
 const uploadsDir = path.join(__dirname, 'uploads');
@@ -126,99 +130,18 @@ const logActivity = (userId, type, details = {}) => {
 };
 
 // ==================== MIDDLEWARE AUTH ====================
-const authenticateToken = (req, res, next) => {
-    try {
-        const authHeader = req.headers.authorization;
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
-            return res.status(401).json({ success: false, message: 'Token non fourni' });
-        }
-        const token = authHeader.split(' ')[1];
-        req.user = jwt.verify(token, JWT_SECRET);
-        next();
-    } catch (error) {
-        return res.status(401).json({ success: false, message: 'Token invalide' });
-    }
-};
+// Vérifie le jeton ET relit le compte (statut, rôle, révocation) à chaque requête.
+const { authenticate, requireRole } = require('./middleware/auth');
+const authenticateToken = authenticate; // nom historique conservé
 
-// ==================== AUTH ROUTES ====================
-
-app.post('/api/auth/login', (req, res) => {
-    const { email, password } = req.body;
-    if (!email || !password) {
-        return res.status(400).json({ success: false, message: 'Email et mot de passe requis' });
-    }
-    const users = readJSON('users.json');
-    const emailNorm = String(email).trim().toLowerCase();
-    const user = users.find(u => String(u.email).trim().toLowerCase() === emailNorm);
-
-    if (!user || user.password !== password) {
-        return res.status(401).json({ success: false, message: 'Identifiants incorrects' });
-    }
-
-    user.lastLogin = new Date().toISOString();
-    user.loginCount = (user.loginCount || 0) + 1;
-
-    const userIndex = users.findIndex(u => u.id === user.id);
-    if (userIndex !== -1) {
-        users[userIndex] = user;
-        writeJSON('users.json', users);
-    }
-
-    logActivity(user.id, 'login', { email: user.email });
-    const { password: _, ...safeUser } = user;
-    const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role, name: user.name },
-        JWT_SECRET,
-        { expiresIn: '24h' }
-    );
-
-    res.json({ success: true, token, user: safeUser, message: 'Connexion réussie' });
-});
-
-app.post('/api/auth/register', (req, res) => {
-    const { name, email, password, phone, company, matriculeFiscale } = req.body;
-    if (!name || !email || !password) {
-        return res.status(400).json({ success: false, message: 'Champs requis manquants' });
-    }
-
-    const users = readJSON('users.json');
-    const emailNorm = String(email).trim().toLowerCase();
-    if (users.some(u => String(u.email).trim().toLowerCase() === emailNorm)) {
-        return res.status(400).json({ success: false, message: 'Email déjà utilisé' });
-    }
-
-    const newUser = {
-        id: Date.now(),
-        name, email: emailNorm, password,
-        phone: phone || '',
-        company: company || '',
-        matriculeFiscale: matriculeFiscale || '',
-        role: 'client',
-        brainPoints: 100,
-        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1B3A6B&color=fff`,
-        createdAt: new Date().toISOString(),
-        lastLogin: new Date().toISOString(),
-        loginCount: 1,
-        status: 'active',
-    };
-
-    users.push(newUser);
-    writeJSON('users.json', users);
-    logActivity(newUser.id, 'register', {
-        name: newUser.name,
-        email: newUser.email,
-        company: newUser.company,
-    });
-
-    const { password: _, ...safeUser } = newUser;
-    const token = jwt.sign(
-        { id: newUser.id, email: newUser.email, role: newUser.role, name: newUser.name },
-        JWT_SECRET,
-        { expiresIn: '24h' }
-    );
-
-    res.status(201).json({ success: true, token, user: safeUser, message: 'Inscription réussie' });
-});
+// ==================== COMPTES, RÔLES, AUTHENTIFICATION ====================
+// Inscription (Collaborateur / Formateur), connexion, mot de passe, profil :
+// voir Routes/comptesRoutes.js. Gestion des comptes par l'admin :
+// voir Routes/adminUsersRoutes.js. L'ancienne route publique
+// POST /api/users/check-email a été retirée (elle permettait de tester
+// l'existence d'un compte et n'était plus utilisée par le frontend).
+app.use('/api', require('./Routes/comptesRoutes'));
+app.use('/api/admin', authenticate, requireRole('admin'), require('./Routes/adminUsersRoutes'));
 
 // ==================== USER ROUTES ====================
 
@@ -233,75 +156,6 @@ app.get('/api/users', authenticateToken, (req, res) => {
             return safeUser;
         });
         res.json({ success: true, users: safeUsers, total: safeUsers.length });
-    } catch {
-        res.status(500).json({ success: false, message: 'Erreur serveur' });
-    }
-});
-
-app.get('/api/users/me', authenticateToken, (req, res) => {
-    try {
-        const users = readJSON('users.json');
-        const user = users.find(u => u.id === req.user.id);
-        if (!user) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
-        const { password, ...safeUser } = user;
-        res.json({ success: true, user: safeUser });
-    } catch {
-        res.status(500).json({ success: false, message: 'Erreur serveur' });
-    }
-});
-
-app.put('/api/users/me', authenticateToken, (req, res) => {
-    try {
-        const { name, phone, company, matriculeFiscale } = req.body;
-        const users = readJSON('users.json');
-        const userIndex = users.findIndex(u => u.id === req.user.id);
-        if (userIndex === -1) return res.status(404).json({ success: false, message: 'Utilisateur non trouvé' });
-
-        if (name) users[userIndex].name = name;
-        if (phone) users[userIndex].phone = phone;
-        if (company) users[userIndex].company = company;
-        if (matriculeFiscale) users[userIndex].matriculeFiscale = matriculeFiscale;
-        if (name) {
-            users[userIndex].avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=1B3A6B&color=fff`;
-        }
-
-        writeJSON('users.json', users);
-        const { password, ...updatedUser } = users[userIndex];
-        logActivity(req.user.id, 'profile_update', { updatedFields: { name, phone, company } });
-        res.json({ success: true, message: 'Profil mis à jour', user: updatedUser });
-    } catch {
-        res.status(500).json({ success: false, message: 'Erreur serveur' });
-    }
-});
-
-app.put('/api/users/me/password', authenticateToken, (req, res) => {
-    try {
-        const { currentPassword, newPassword } = req.body;
-        if (!currentPassword || !newPassword) {
-            return res.status(400).json({ success: false, message: 'Mots de passe requis' });
-        }
-        const users = readJSON('users.json');
-        const userIndex = users.findIndex(u => u.id === req.user.id);
-        if (userIndex === -1) return res.status(404).json({ success: false, message: 'Introuvable' });
-        if (users[userIndex].password !== currentPassword) {
-            return res.status(401).json({ success: false, message: 'Mot de passe actuel incorrect' });
-        }
-        users[userIndex].password = newPassword;
-        writeJSON('users.json', users);
-        logActivity(req.user.id, 'password_change', {});
-        res.json({ success: true, message: 'Mot de passe changé' });
-    } catch {
-        res.status(500).json({ success: false, message: 'Erreur serveur' });
-    }
-});
-
-app.post('/api/users/check-email', (req, res) => {
-    try {
-        const { email } = req.body;
-        if (!email) return res.status(400).json({ success: false, message: 'Email requis' });
-        const users = readJSON('users.json');
-        const exists = users.some(u => u.email === email);
-        res.json({ success: true, exists, message: exists ? 'Email déjà utilisé' : 'Email disponible' });
     } catch {
         res.status(500).json({ success: false, message: 'Erreur serveur' });
     }
@@ -330,6 +184,9 @@ app.get('/api/admin/stats', authenticateToken, (req, res) => {
             totalUsers: users.length,
             totalClients: users.filter(u => u.role === 'client').length,
             totalAdmins: users.filter(u => u.role === 'admin').length,
+            totalCollaborateurs: users.filter(u => u.role === 'collaborateur').length,
+            totalFormateurs: users.filter(u => u.role === 'formateur').length,
+            comptesEnAttente: users.filter(u => u.status === 'en_attente').length,
             totalDocuments: documents.length,
             totalParticipants: participants.length,
             totalProgrammes: programmes.length,
@@ -382,7 +239,7 @@ app.get('/api/admin/activities', authenticateToken, (req, res) => {
 // Documents
 try {
     const documentsRoutes = require('./Routes/documentsRoutes');
-    app.use('/api/documents', documentsRoutes);
+    app.use('/api/documents', authenticate, documentsRoutes);
     console.log('✅ Module Documents chargé');
 } catch (e) {
     console.error('⚠ Module Documents NON chargé:', e.message);
@@ -391,7 +248,7 @@ try {
 // Participants
 try {
     const participantsRoutes = require('./Routes/participantsRoutes');
-    app.use('/api/participants', participantsRoutes);
+    app.use('/api/participants', authenticate, requireRole('admin'), participantsRoutes);
     console.log('✅ Module Participants chargé');
 } catch (e) {
     console.error('⚠ Module Participants NON chargé:', e.message);
@@ -400,7 +257,7 @@ try {
 // Programmes
 try {
     const programmesRoutes = require('./Routes/programmeRoutes');
-    app.use('/api/programmes', programmesRoutes);
+    app.use('/api/programmes', authenticate, requireRole('admin'), programmesRoutes);
     console.log('✅ Module Programmes chargé');
 } catch (e) {
     console.error('⚠ Module Programmes NON chargé:', e.message);
@@ -409,7 +266,7 @@ try {
 // Formations
 try {
     const formationsRoutes = require('./Routes/formationsRoutes');
-    app.use('/api/formations', formationsRoutes);
+    app.use('/api/formations', authenticate, requireRole('admin'), formationsRoutes);
     console.log('✅ Module Formations chargé');
 } catch (e) {
     console.error('⚠ Module Formations NON chargé:', e.message);
@@ -418,7 +275,7 @@ try {
 // ==================== GÉNÉRATION DE PROGRAMME (IA simulation) ====================
 try {
     const generationRoutes = require('./Routes/generationRoutes');
-    app.use('/api/generation', generationRoutes);
+    app.use('/api/generation', authenticate, requireRole('admin', 'client'), generationRoutes);
     console.log('✅ Module Génération de Programme chargé');
 } catch (e) {
     console.error('⚠ Module Génération NON chargé:', e.message);
@@ -433,28 +290,28 @@ app.get('/api/test', (req, res) => {
 // Groupes
 try {
     const groupesRoutes = require('./Routes/groupesRoutes');
-    app.use('/api/groupes', groupesRoutes);
+    app.use('/api/groupes', authenticate, requireRole('admin'), groupesRoutes);
     console.log('✅ Module Groupes chargé');
 } catch (e) { console.error('⚠ Groupes NON chargé:', e.message); }
 
 // Agenda
 try {
     const agendaRoutes = require('./Routes/agendaRoutes');
-    app.use('/api/agenda', agendaRoutes);
+    app.use('/api/agenda', authenticate, requireRole('admin'), agendaRoutes);
     console.log('✅ Module Agenda chargé');
 } catch (e) { console.error('⚠ Agenda NON chargé:', e.message); }
 
 // Emails (SMTP)
 try {
     const emailsRoutes = require('./Routes/emailsRoutes');
-    app.use('/api/emails', emailsRoutes);
+    app.use('/api/emails', authenticate, requireRole('admin'), emailsRoutes);
     console.log('✅ Module Emails chargé');
 } catch (e) { console.error('⚠ Emails NON chargé:', e.message); }
 
 // Notifications
 try {
     const notificationsRoutes = require('./Routes/notificationsRoutes');
-    app.use('/api/notifications', notificationsRoutes);
+    app.use('/api/notifications', authenticate, notificationsRoutes);
     console.log('✅ Module Notifications chargé');
 } catch (e) { console.error('⚠ Notifications NON chargé:', e.message); }
 // ==================== 404 ====================
