@@ -153,7 +153,7 @@ router.patch('/users/:id/status', (req, res) => {
 router.get('/demandes', (req, res) => {
     const statut = req.query.status || STATUTS.EN_ATTENTE;
     const liste = C.users.all()
-        .filter((u) => u.origine === 'inscription' || u.roleDemande || u.status === STATUTS.EN_ATTENTE || u.status === STATUTS.REFUSE)
+        .filter((u) => u.origine === 'inscription' || u.roleDemande || u.status === STATUTS.EN_ATTENTE || u.status === STATUTS.REFUSE || (statut === STATUTS.SUSPENDU && u.status === STATUTS.SUSPENDU && u.role !== 'admin'))
         .filter((u) => statut === 'toutes' || (u.status || STATUTS.ACTIF) === statut)
         .map((u) => ({ ...C.presenter(u), roleDemande: u.roleDemande || u.role, motifRefus: u.motifRefus || null, valideLe: u.valideLe || null, refuseLe: u.refuseLe || null }))
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));

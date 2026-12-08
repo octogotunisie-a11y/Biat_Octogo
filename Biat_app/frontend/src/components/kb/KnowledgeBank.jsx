@@ -5,6 +5,7 @@ import { Search, Sparkles, Download, FileText, Upload, Info } from 'lucide-react
 import { get, post, api, API_BASE } from '../../services/apiClient.js'
 import { C, champ, etiquette, Bouton, Alerte, Modale, Pastille, Carte, Chargement } from '../ui/kit.jsx'
 import { BandeauIA } from '../ia/EtatIA.jsx'
+import SelecteurDocuments from '../documents/SelecteurDocuments.jsx'
 
 export const STATUTS_DOC = {
   en_attente: { libelle: 'En attente de validation', couleur: '#B45309', fond: '#FEF3C7' },
@@ -136,22 +137,47 @@ function Sources({ titre, sources }) {
 }
 
 // Formulaire de dépôt (nouveau document ou nouvelle version).
+export const VISIBILITES_KB = {
+  personnel: ['Personnel', '#475569', '#E2E8F0'],
+  partage: ['Partagé', '#1D4ED8', '#DBEAFE'],
+  global: ['Global', '#15803D', '#DCFCE7'],
+}
+export const Visibilite = ({ v }) => { const [l, c, f] = VISIBILITES_KB[v || 'global']; return <Pastille couleur={c} fond={f}>{l}</Pastille> }
+
 export function DepotKB({ ouverte, onFermer, onDepose, etat, versionDe = null, role }) {
-  const [champs, setChamps] = useState({ titre: '', description: '', categorie: '', tags: '', lecteurs: ['collaborateur', 'formateur'] })
+  const VIDE = { titre: '', description: '', categorie: '', domaine: '', tags: '', lecteurs: ['collaborateur', 'formateur'], visibilite: role === 'admin' ? 'global' : 'partage', formationIds: [], groupeIds: [] }
+  const [champs, setChamps] = useState(VIDE)
   const [fichier, setFichier] = useState(null)
+  const [source, setSource] = useState(null) // document existant de « Mes documents »
+  const [selecteur, setSelecteur] = useState(false)
+  const [perimetre, setPerimetre] = useState({ formations: [], groupes: [] })
+  useEffect(() => { if (ouverte) get('/api/fichiers/meta').then((m) => setPerimetre({ formations: m.formations || [], groupes: m.groupes || [] })).catch(() => {}) }, [ouverte])
   const [erreur, setErreur] = useState('')
   const [chargement, setChargement] = useState(false)
   const entree = useRef(null)
 
   useEffect(() => {
-    if (ouverte) { setChamps({ titre: '', description: '', categorie: '', tags: '', lecteurs: ['collaborateur', 'formateur'] }); setFichier(null); setErreur('') }
-  }, [ouverte])
+    if (ouverte) { setChamps(VIDE); setFichier(null); setSource(null); setErreur('') }
+  }, [ouverte]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const formats = etat ? etat.formats.map((f) => `.${f}`).join(',') : ''
   const envoyer = async (e) => {
     e.preventDefault()
     setErreur('')
-    if (!fichier) return setErreur('Choisissez un fichier.')
+    if (!fichier && !source) return setErreur('Choisissez un fichier ou un document existant.')
+    if (champs.visibilite === 'partage' && !champs.formationIds.length && !champs.groupeIds.length) return setErreur('Choisissez au moins une formation ou un groupe.')
+    if (source && !versionDe) {
+      setChargement(true)
+      try {
+        const r = await post('/api/kb/documents/depuis-fichier', {
+          fichierId: source.id, titre: champs.titre || undefined, description: champs.description, categorie: champs.categorie, domaine: champs.domaine,
+          tags: champs.tags.split(',').map((t) => t.trim()).filter(Boolean), rolesAutorises: champs.lecteurs,
+          visibilite: champs.visibilite, formationIds: champs.formationIds, groupeIds: champs.groupeIds,
+        })
+        onDepose(r.document)
+      } catch (err) { setErreur(err.message) } finally { setChargement(false) }
+      return
+    }
     if (etat && fichier.size > etat.tailleMaxMo * 1024 * 1024) return setErreur(`Fichier trop volumineux (maximum ${etat.tailleMaxMo} Mo).`)
     setChargement(true)
     try {
@@ -163,6 +189,10 @@ export function DepotKB({ ouverte, onFermer, onDepose, etat, versionDe = null, r
         fd.append('categorie', champs.categorie)
         fd.append('tags', JSON.stringify(champs.tags.split(',').map((t) => t.trim()).filter(Boolean)))
         fd.append('rolesAutorises', JSON.stringify(champs.lecteurs))
+        fd.append('domaine', champs.domaine)
+        fd.append('visibilite', champs.visibilite)
+        fd.append('formationIds', JSON.stringify(champs.formationIds))
+        fd.append('groupeIds', JSON.stringify(champs.groupeIds))
       }
       const r = await api(versionDe ? `/api/kb/documents/${versionDe.id}/versions` : '/api/kb/documents', { method: 'POST', body: fd, isForm: true })
       onDepose(r.document)
@@ -177,9 +207,15 @@ export function DepotKB({ ouverte, onFermer, onDepose, etat, versionDe = null, r
         <Alerte>{erreur}</Alerte>
         <div>
           <label style={etiquette} htmlFor="kb-fichier">Fichier * {etat ? `(${etat.formats.join(', ').toUpperCase()} — ${etat.tailleMaxMo} Mo maximum)` : ''}</label>
-          <input ref={entree} id="kb-fichier" type="file" accept={formats} onChange={(e) => setFichier(e.target.files[0] || null)} style={champ} />
+          <input ref={entree} id="kb-fichier" type="file" accept={formats} onChange={(e) => { setFichier(e.target.files[0] || null); setSource(null) }} style={champ} disabled={!!source} />
           {fichier && <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: C.muted }}>{fichier.name} · {tailleLisible(fichier.size)}</p>}
+          {!versionDe && <div style={{ marginTop: 6, fontSize: '0.82rem' }}>
+            {source ? <span>Document existant : <strong>{source.nom}</strong> <Bouton variante="lien" type="button" onClick={() => setSource(null)}>Retirer</Bouton></span>
+              : <Bouton variante="lien" type="button" onClick={() => setSelecteur(true)}>… ou réutiliser un document de « Mes documents »</Bouton>}
+          </div>}
         </div>
+        <SelecteurDocuments ouvert={selecteur} multiple={false} titre="Réutiliser un document existant" filtreExtensions={etat ? etat.formats : null}
+          onFermer={() => setSelecteur(false)} onValider={(ids, docs) => { setSource(docs[0] || null); setFichier(null); if (entree.current) entree.current.value = ''; setSelecteur(false); if (docs[0] && !champs.titre) setChamps((x) => ({ ...x, titre: docs[0].nom.replace(/\.[^.]+$/, '') })) }} />
         {!versionDe && (
           <>
             <div><label style={etiquette} htmlFor="kb-titre">Titre *</label><input id="kb-titre" value={champs.titre} onChange={maj('titre')} style={champ} required /></div>
@@ -189,16 +225,31 @@ export function DepotKB({ ouverte, onFermer, onDepose, etat, versionDe = null, r
                 <datalist id="kb-categories">{(etat ? etat.categories : []).map((c) => <option key={c} value={c} />)}</datalist></div>
               <div><label style={etiquette} htmlFor="kb-tags">Mots-clés (séparés par des virgules)</label><input id="kb-tags" value={champs.tags} onChange={maj('tags')} style={champ} /></div>
             </div>
+            <div><label style={etiquette} htmlFor="kb-domaine">Domaine</label><input id="kb-domaine" value={champs.domaine} onChange={maj('domaine')} style={champ} placeholder="Conformité, Crédit, Réglementation…" /></div>
             <fieldset style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: '8px 12px' }}>
+              <legend style={{ ...etiquette, padding: '0 4px' }}>Visibilité</legend>
+              {[['personnel', 'Personnel (moi seul)'], ['partage', 'Partagé avec une formation ou un groupe'], ['global', role === 'admin' ? 'Global' : 'Global (validation de l\'administrateur)']].map(([v, l]) => (
+                <label key={v} style={{ display: 'block', fontSize: '0.86rem', marginBottom: 4 }}><input type="radio" name="kb-visibilite" checked={champs.visibilite === v} onChange={() => setChamps((x) => ({ ...x, visibilite: v }))} /> {l}</label>
+              ))}
+              {champs.visibilite === 'partage' && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 6 }}>
+                  <div><span style={etiquette}>Formations</span>{!perimetre.formations.length ? <span style={{ fontSize: '0.8rem', color: C.muted }}>Aucune.</span> : perimetre.formations.map((f) => (
+                    <label key={f.id} style={{ display: 'block', fontSize: '0.82rem' }}><input type="checkbox" checked={champs.formationIds.includes(f.id)} onChange={() => setChamps((x) => ({ ...x, formationIds: x.formationIds.includes(f.id) ? x.formationIds.filter((y) => y !== f.id) : [...x.formationIds, f.id] }))} /> {f.titre}</label>))}</div>
+                  <div><span style={etiquette}>Groupes</span>{!perimetre.groupes.length ? <span style={{ fontSize: '0.8rem', color: C.muted }}>Aucun.</span> : perimetre.groupes.map((g) => (
+                    <label key={g.id} style={{ display: 'block', fontSize: '0.82rem' }}><input type="checkbox" checked={champs.groupeIds.includes(g.id)} onChange={() => setChamps((x) => ({ ...x, groupeIds: x.groupeIds.includes(g.id) ? x.groupeIds.filter((y) => y !== g.id) : [...x.groupeIds, g.id] }))} /> {g.nom}</label>))}</div>
+                </div>
+              )}
+            </fieldset>
+            {champs.visibilite === 'global' && <fieldset style={{ border: `1px solid ${C.border}`, borderRadius: 8, padding: '8px 12px' }}>
               <legend style={{ ...etiquette, padding: '0 4px' }}>Accessible aux</legend>
               {[['collaborateur', 'Collaborateurs'], ['formateur', 'Formateurs']].map(([r, l]) => (
                 <label key={r} style={{ marginRight: 16, fontSize: '0.86rem' }}><input type="checkbox" checked={champs.lecteurs.includes(r)} onChange={() => basculer(r)} /> {l}</label>
               ))}
               <span style={{ fontSize: '0.78rem', color: C.muted }}>Les administrateurs ont toujours accès.</span>
-            </fieldset>
+            </fieldset>}
           </>
         )}
-        {role !== 'admin' && <p style={{ margin: 0, fontSize: '0.8rem', color: C.muted }}>Votre document sera visible après validation par un administrateur.</p>}
+        {role !== 'admin' && champs.visibilite === 'global' && <p style={{ margin: 0, fontSize: '0.8rem', color: C.muted }}>En accès global, votre document sera visible après validation par un administrateur.</p>}
         <p style={{ margin: 0, fontSize: '0.78rem', color: C.muted }}>N'utilisez que des documents autorisés à la diffusion interne. Aucune donnée client ne doit figurer dans la Knowledge Bank.</p>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <Bouton variante="secondaire" type="button" onClick={onFermer}>Annuler</Bouton>
@@ -221,7 +272,7 @@ export function ListeDocumentsKB({ documents, onOuvrir, colonnesAdmin }) {
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem', minWidth: 700 }}>
         <thead>
           <tr style={{ background: C.gray50 }}>
-            {['Document', 'Catégorie', 'Format', colonnesAdmin ? 'Déposé par' : 'Mis à jour', 'Statut', ''].map((h, i) => (
+            {['Document', 'Catégorie', 'Visibilité', 'Format', colonnesAdmin ? 'Déposé par' : 'Mis à jour', 'Statut', ''].map((h, i) => (
               <th key={i} style={{ padding: '10px 14px', textAlign: 'left', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: C.muted, borderBottom: `1px solid ${C.border}` }}>{h}</th>
             ))}
           </tr>
@@ -238,7 +289,8 @@ export function ListeDocumentsKB({ documents, onOuvrir, colonnesAdmin }) {
                 {d.version > 1 && <span style={{ color: C.muted, fontSize: '0.78rem' }}> · v{d.version}</span>}
                 {d.description && <div style={{ color: C.muted, fontSize: '0.78rem' }}>{d.description.slice(0, 110)}</div>}
               </td>
-              <td style={{ padding: '10px 14px' }}>{d.categorie || '—'}</td>
+              <td style={{ padding: '10px 14px' }}>{d.categorie || '—'}{d.domaine ? <div style={{ fontSize: '0.74rem', color: C.muted }}>{d.domaine}</div> : null}</td>
+              <td style={{ padding: '10px 14px' }}><Visibilite v={d.visibilite} /></td>
               <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>{d.fichier.format.toUpperCase()} · {tailleLisible(d.fichier.taille)}</td>
               <td style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>{colonnesAdmin ? `${d.depose.nom || '—'} (${d.depose.role})` : dateCourte(d.updatedAt)}</td>
               <td style={{ padding: '10px 14px' }}><StatutDoc statut={d.statut} /></td>

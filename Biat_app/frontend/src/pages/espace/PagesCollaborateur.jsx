@@ -7,7 +7,9 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, MapPin, Video, UserCircle, FileText, Bell, ClipboardList, CheckCircle2, Target } from 'lucide-react'
-import { get, put } from '../../services/apiClient.js'
+import { get, put, downloadBlobUrl } from '../../services/apiClient.js'
+import { telechargerFichier } from '../../components/pedagogie/Indicateurs.jsx'
+import { tailleLisible } from '../../components/documents/format.js'
 import { C, Carte, Alerte, Chargement, Pastille } from '../../components/ui/kit.jsx'
 import { AvantApres, Tableau, StatutFormation, BarreProgression, Vide, fmt, dateFr } from '../../components/pedagogie/Indicateurs.jsx'
 
@@ -87,8 +89,17 @@ export function MesFormationsCollaborateur() {
                   </div>
                 ))}
               </div>
+              {(f.objectifs?.length > 0 || f.prerequis || f.publicCible) && (
+                <div>
+                  <div style={{ fontWeight: 700, color: C.navy, fontSize: '0.85rem', marginBottom: 6 }}>Programme</div>
+                  {f.objectifs?.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.84rem' }}>{f.objectifs.map((o, i) => <li key={i}>{o}</li>)}</ul>}
+                  {f.publicCible && <div style={{ fontSize: '0.82rem', color: C.muted, marginTop: 4 }}>Public : {f.publicCible}</div>}
+                  {f.prerequis && <div style={{ fontSize: '0.82rem', color: C.muted }}>Prérequis : {f.prerequis}</div>}
+                </div>
+              )}
+              <SupportsFormation formationId={f.id} />
               <div style={{ fontSize: '0.8rem', color: C.muted }}>
-                Documents de la formation : consultez la <Link to="/collaborateur/bibliotheque" style={lien}>Bibliothèque pédagogique</Link> (documents publiés auxquels votre profil a accès).
+                Autres ressources : <Link to="/collaborateur/bibliotheque" style={lien}>Bibliothèque pédagogique</Link> · <Link to="/collaborateur/documents?espace=partages" style={lien}>Documents partagés avec moi</Link>
               </div>
             </div>
           </Carte>
@@ -229,5 +240,31 @@ export function DernieresEvaluations() {
         </ul>
       )}
     </Carte>
+  )
+}
+
+// Supports autorisés d'une formation (documents joints par le formateur ou l'administrateur).
+function SupportsFormation({ formationId }) {
+  const { d, erreur } = useDonnees(`/api/fichiers/formation/${formationId}`)
+  const [err, setErr] = useState('')
+  const voir = async (doc) => {
+    try { const url = await downloadBlobUrl(`/api/fichiers/${doc.id}/apercu`); window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000) } catch (e) { setErr(e.message) }
+  }
+  return (
+    <div>
+      <div style={{ fontWeight: 700, color: C.navy, fontSize: '0.85rem', marginBottom: 6 }}>Supports de formation</div>
+      <Alerte>{erreur || err}</Alerte>
+      {!d ? (!erreur && <Chargement />) : !d.documents.length ? <span style={{ color: C.muted, fontSize: '0.84rem' }}>Aucun support mis à disposition pour l'instant.</span> : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6 }}>
+          {d.documents.map((doc) => (
+            <li key={doc.id} style={{ ...ligne, fontSize: '0.84rem', gap: 8 }}>
+              <FileText size={15} color={C.blue} /> <strong style={{ color: C.navy }}>{doc.nom}</strong> <span style={{ color: C.muted }}>· {doc.type} · {tailleLisible(doc.taille)}</span>
+              {doc.apercu && <button type="button" onClick={() => voir(doc)} style={{ border: 'none', background: 'none', color: C.blue, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' }}>Ouvrir</button>}
+              <button type="button" onClick={() => telechargerFichier(`/api/fichiers/${doc.id}/telecharger`, doc.nom).catch((e) => setErr(e.message))} style={{ border: 'none', background: 'none', color: C.blue, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' }}>Télécharger</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

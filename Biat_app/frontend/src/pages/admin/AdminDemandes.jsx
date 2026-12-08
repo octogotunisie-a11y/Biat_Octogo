@@ -3,7 +3,7 @@
 // PATCH /api/admin/users/:id/status (désactiver). Le rôle attribué est contrôlé
 // par le serveur : collaborateur ou formateur uniquement.
 import React, { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, XCircle, Eye, Ban, RefreshCw } from 'lucide-react'
+import { CheckCircle2, XCircle, Eye, Ban, RefreshCw, RotateCcw } from 'lucide-react'
 import { get, post, patch } from '../../services/apiClient.js'
 import { ROLES, STATUTS } from '../../config/roles.js'
 import { C, champ, etiquette, Bouton, Alerte, Modale, Pastille, Carte, Chargement } from '../../components/ui/kit.jsx'
@@ -12,6 +12,7 @@ const ONGLETS = [
   ['en_attente', 'En attente'],
   ['actif', 'Approuvées'],
   ['refuse', 'Refusées'],
+  ['suspendu', 'Comptes désactivés'],
   ['toutes', 'Toutes'],
 ]
 const dateFr = (d) => (d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—')
@@ -47,7 +48,9 @@ export default function AdminDemandes() {
         ? await post(`/api/admin/demandes/${u.id}/approuver`, { role: action.role })
         : type === 'refuser'
           ? await post(`/api/admin/demandes/${u.id}/refuser`, { motif: action.motif })
-          : await patch(`/api/admin/users/${u.id}/status`, { status: 'suspendu' })
+          : type === 'reactiver'
+            ? await patch(`/api/admin/users/${u.id}/status`, { status: 'actif' })
+            : await patch(`/api/admin/users/${u.id}/status`, { status: 'suspendu' })
       setSucces(r.message || 'Action effectuée.')
       setTimeout(() => setSucces(''), 4000)
       setAction(null)
@@ -116,6 +119,10 @@ export default function AdminDemandes() {
                           <button title="Refuser" aria-label={`Refuser la demande de ${u.name}`} style={{ ...icone, color: C.danger }}
                             onClick={() => setAction({ type: 'refuser', u, motif: '' })}><XCircle size={17} /></button>
                         )}
+                        {u.status === 'suspendu' && (
+                          <button title="Réactiver" aria-label={`Réactiver le compte de ${u.name}`} style={{ ...icone, color: C.success }}
+                            onClick={() => setAction({ type: 'reactiver', u })}><RotateCcw size={17} /></button>
+                        )}
                         {u.status === 'actif' && (
                           <button title="Désactiver" aria-label={`Désactiver le compte de ${u.name}`} style={{ ...icone, color: C.danger }}
                             onClick={() => setAction({ type: 'desactiver', u })}><Ban size={17} /></button>
@@ -148,7 +155,7 @@ export default function AdminDemandes() {
         )}
       </Modale>
 
-      <Modale titre={action?.type === 'approuver' ? 'Approuver la demande' : action?.type === 'refuser' ? 'Refuser la demande' : 'Désactiver le compte'}
+      <Modale titre={action?.type === 'approuver' ? 'Approuver la demande' : action?.type === 'refuser' ? 'Refuser la demande' : action?.type === 'reactiver' ? 'Réactiver le compte' : 'Désactiver le compte'}
         ouverte={!!action} onFermer={() => setAction(null)} largeur={480}>
         {action && (
           <div style={{ display: 'grid', gap: 14 }}>
@@ -169,11 +176,12 @@ export default function AdminDemandes() {
                 <textarea id="motif-refus" rows={3} value={action.motif} onChange={(e) => setAction((a) => ({ ...a, motif: e.target.value }))} style={{ ...champ, resize: 'vertical' }} />
               </div>
             )}
+            {action.type === 'reactiver' && <p style={{ margin: 0, color: C.muted }}>La personne pourra de nouveau se connecter avec son mot de passe actuel. Elle en est informée par notification.</p>}
             {action.type === 'desactiver' && <p style={{ margin: 0, color: C.muted }}>La personne ne pourra plus se connecter et ses sessions ouvertes seront fermées. Ses données sont conservées.</p>}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <Bouton variante="secondaire" onClick={() => setAction(null)}>Annuler</Bouton>
-              <Bouton variante={action.type === 'approuver' ? 'primaire' : 'danger'} chargement={enCours} onClick={valider}>
-                {action.type === 'approuver' ? 'Approuver' : action.type === 'refuser' ? 'Refuser' : 'Désactiver'}
+              <Bouton variante={['approuver', 'reactiver'].includes(action.type) ? 'primaire' : 'danger'} chargement={enCours} onClick={valider}>
+                {action.type === 'approuver' ? 'Approuver' : action.type === 'refuser' ? 'Refuser' : action.type === 'reactiver' ? 'Réactiver' : 'Désactiver'}
               </Bouton>
             </div>
           </div>
