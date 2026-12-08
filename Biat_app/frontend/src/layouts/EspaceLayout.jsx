@@ -2,7 +2,7 @@
 // en-tête avec l'utilisateur connecté, contenu responsive.
 import React, { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Home, UserCircle, LogOut, Menu, X, Library, MessageCircle, Route as IconeParcours } from 'lucide-react'
+import { Home, UserCircle, LogOut, Menu, X, Library, MessageCircle, Route as IconeParcours, ClipboardCheck, Award } from 'lucide-react'
 import { useAuth } from '../AuthContext.jsx'
 import { ROLES } from '../config/roles.js'
 import { C } from '../components/ui/kit.jsx'
@@ -11,6 +11,8 @@ import { C } from '../components/ui/kit.jsx'
 const NAVIGATION = {
   collaborateur: [
     { to: '/collaborateur', label: 'Accueil', icone: Home, fin: true },
+    { to: '/collaborateur/evaluations', label: 'Mes évaluations', icone: ClipboardCheck },
+    { to: '/collaborateur/attestations', label: 'Mes attestations', icone: Award },
     { to: '/collaborateur/knowledge-bank', label: 'Bibliothèque', icone: Library },
     { to: '/collaborateur/assistant', label: 'Assistant IA', icone: MessageCircle },
     { to: '/collaborateur/parcours-ia', label: 'Apprentissage personnalisé', icone: IconeParcours },
@@ -18,6 +20,7 @@ const NAVIGATION = {
   ],
   formateur: [
     { to: '/formateur', label: 'Accueil', icone: Home, fin: true },
+    { to: '/formateur/suivi', label: 'Suivi pédagogique', icone: ClipboardCheck },
     { to: '/formateur/knowledge-bank', label: 'Knowledge Bank', icone: Library },
     { to: '/formateur/assistant', label: 'Assistant IA', icone: MessageCircle },
     { to: '/formateur/profil', label: 'Mon profil', icone: UserCircle },

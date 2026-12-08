@@ -1,78 +1,72 @@
-// backend/routes/groupesRoutes.js
+// backend/Routes/groupesRoutes.js
+// -----------------------------------------------------------------------------
+// Groupes de formation (admin). Un groupe rattaché à une formation réunit une
+// partie de ses collaborateurs inscrits (collaborateurIds) et peut être suivi
+// par un des formateurs de la formation (formateurId). Les champs historiques
+// (participantsIds : identifiants de l'ancienne liste participants.json) sont
+// conservés tels quels. Monté sur /api/groupes derrière authenticate + admin.
+// -----------------------------------------------------------------------------
 const express = require('express');
-const path = require('path');
-const fs = require('fs');
-const jwt = require('jsonwebtoken');
+const { collection } = require('../store');
+const { journaliser } = require('../security/audit');
 
 const router = express.Router();
-const { JWT_SECRET } = require('../config');
-const { DATA_DIR } = require('../store'); // DATA_DIR configurable (tests, déploiement)
-const FILE = path.join(DATA_DIR, 'groupes.json');
+const groupes = () => collection('groupes');
+const formations = () => collection('formations');
+const texte = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const ids = (v) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(Number.isFinite))];
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(FILE)) fs.writeFileSync(FILE, JSON.stringify([]));
+// Contrôle et normalise un groupe ; `actuel` sert de base pour une modification.
+function valider(b, actuel = {}) {
+    const g = { ...actuel };
+    if (b.nom !== undefined || !actuel.id) g.nom = texte(b.nom, 150);
+    if (!g.nom) return { erreur: 'Le nom du groupe est obligatoire.' };
+    if (b.description !== undefined) g.description = texte(b.description, 1000);
+    if (b.formationId !== undefined) g.formationId = b.formationId ? Number(b.formationId) : null;
+    if (b.collaborateurIds !== undefined) g.collaborateurIds = ids(b.collaborateurIds);
+    if (b.formateurId !== undefined) g.formateurId = b.formateurId ? Number(b.formateurId) : null;
+    if (b.participantsIds !== undefined) g.participantsIds = ids(b.participantsIds);
+    g.collaborateurIds = g.collaborateurIds || [];
+    g.description = g.description || '';
+    if (g.formationId) {
+        const f = formations().findById(g.formationId);
+        if (!f) return { erreur: 'Formation introuvable.' };
+        const inscrits = ids(f.participantIds);
+        if (g.collaborateurIds.some((id) => !inscrits.includes(id))) return { erreur: 'Un membre du groupe n\'est pas inscrit à la formation.' };
+        if (g.formateurId && !ids(f.formateurIds).includes(g.formateurId)) return { erreur: 'Le formateur référent doit intervenir sur la formation.' };
+    } else if (g.collaborateurIds.length || g.formateurId) {
+        return { erreur: 'Rattachez le groupe à une formation avant d\'y ajouter des membres.' };
+    }
+    return { g };
+}
 
-const readJSON = () => {
-    try {
-        if (!fs.existsSync(FILE)) return [];
-        const d = fs.readFileSync(FILE, 'utf8');
-        return d.trim() ? JSON.parse(d) : [];
-    } catch { return []; }
-};
-const writeJSON = (data) => fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
-
-const auth = (req, res, next) => {
-    try {
-        const h = req.headers.authorization;
-        if (!h || !h.startsWith('Bearer ')) return res.status(401).json({ success: false, message: 'Token manquant' });
-        req.user = jwt.verify(h.split(' ')[1], JWT_SECRET);
-        next();
-    } catch { return res.status(401).json({ success: false, message: 'Token invalide' }); }
-};
-
-router.get('/', auth, (req, res) => {
-    const list = readJSON();
+router.get('/', (req, res) => {
+    const fs = Object.fromEntries(formations().all().map((f) => [String(f.id), f.titre || f.nom]));
+    const list = groupes().all().map((g) => ({ ...g, collaborateurIds: g.collaborateurIds || [], formation: g.formationId ? fs[String(g.formationId)] || null : null }));
     res.json({ success: true, groupes: list, total: list.length });
 });
 
-router.post('/', auth, (req, res) => {
-    try {
-        const { nom, description, formationId, participantsIds } = req.body;
-        if (!nom) return res.status(400).json({ success: false, message: 'Nom requis' });
-        const list = readJSON();
-        const groupe = {
-            id: Date.now(),
-            nom,
-            description: description || '',
-            formationId: formationId || null,
-            participantsIds: participantsIds || [],
-            createdBy: req.user.id,
-            createdAt: new Date().toISOString(),
-        };
-        list.push(groupe);
-        writeJSON(list);
-        res.status(201).json({ success: true, groupe });
-    } catch (e) {
-        res.status(500).json({ success: false, message: e.message });
-    }
+router.post('/', (req, res) => {
+    const { g, erreur } = valider(req.body || {});
+    if (erreur) return res.status(400).json({ success: false, message: erreur });
+    const n = groupes().insert({ participantsIds: [], ...g, createdBy: req.user.id });
+    journaliser(req, 'groupe.creation', { cible: { type: 'groupe', id: n.id }, details: { nom: n.nom, membres: n.collaborateurIds.length } });
+    res.status(201).json({ success: true, groupe: n });
 });
 
-router.put('/:id', auth, (req, res) => {
-    const list = readJSON();
-    const idx = list.findIndex(g => g.id === parseInt(req.params.id));
-    if (idx === -1) return res.status(404).json({ success: false, message: 'Introuvable' });
-    const allowed = ['nom', 'description', 'formationId', 'participantsIds'];
-    allowed.forEach(k => { if (req.body[k] !== undefined) list[idx][k] = req.body[k]; });
-    writeJSON(list);
-    res.json({ success: true, groupe: list[idx] });
+router.put('/:id', (req, res) => {
+    const actuel = groupes().findById(req.params.id);
+    if (!actuel) return res.status(404).json({ success: false, message: 'Introuvable' });
+    const { g, erreur } = valider(req.body || {}, actuel);
+    if (erreur) return res.status(400).json({ success: false, message: erreur });
+    const n = groupes().update(actuel.id, g);
+    journaliser(req, 'groupe.modification', { cible: { type: 'groupe', id: n.id }, details: { membres: n.collaborateurIds.length } });
+    res.json({ success: true, groupe: n });
 });
 
-router.delete('/:id', auth, (req, res) => {
-    const list = readJSON();
-    const idx = list.findIndex(g => g.id === parseInt(req.params.id));
-    if (idx === -1) return res.status(404).json({ success: false, message: 'Introuvable' });
-    list.splice(idx, 1);
-    writeJSON(list);
+router.delete('/:id', (req, res) => {
+    if (!groupes().remove(req.params.id)) return res.status(404).json({ success: false, message: 'Introuvable' });
+    journaliser(req, 'groupe.suppression', { cible: { type: 'groupe', id: Number(req.params.id) } });
     res.json({ success: true });
 });
 

@@ -9,9 +9,9 @@ import {
   LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
-import { useAuth } from '../AuthContext.jsx'              // ⬅ corrigé
-import StatCard from '../components/admin/StatCard'       // ⬅ corrigé
-import EmptyState from '../components/admin/EmptyState'   // ⬅ corrigé
+import { useAuth } from '../../AuthContext.jsx'
+import StatCard from '../../components/admin/StatCard'
+import EmptyState from '../../components/admin/EmptyState'
 
 const C = {
   navy: '#0A1F44',
@@ -53,6 +53,8 @@ const formatDate = (iso) => {
 
 const CHART_COLORS = [C.orange, C.blue, C.gold, '#10B981', '#C0392B', '#7C3AED']
 
+// Ancien tableau de bord (devis du site vitrine, activité), conservé tel quel.
+// Le tableau de bord principal est désormais pages/admin/TableauDeBordAdmin.jsx.
 const DashboardAdmin = () => {
   const { user } = useAuth()
   const [stats, setStats] = useState(null)
@@ -137,7 +139,7 @@ const DashboardAdmin = () => {
               letterSpacing: '0.14em', textTransform: 'uppercase',
               color: '#F6C68A', marginBottom: 6,
             }}>
-              Tableau de bord
+              Devis &amp; activité du site
             </div>
             <h2 style={{
               fontSize: 'clamp(1.3rem, 2.6vw, 1.7rem)',
