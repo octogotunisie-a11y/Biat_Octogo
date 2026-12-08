@@ -22,3 +22,5 @@ backend/data/password_resets.json
 backend/data/_migrations.json
 backend/data/*.bak
 backend/data/*.tmp
+backend/data/ai_usage.json
+backend/data/ai_alerts.json
