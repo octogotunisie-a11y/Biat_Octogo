@@ -3,7 +3,7 @@
     "id": 1,
     "name": "Admin Octogo",
     "email": "admin@octogo.com",
-    "password": "admin123",
+    "password": "$2a$12$LuyTYvJkbIo2fjY0LJ6VheRvzT9QGfin6ou5yiwQqN..9hlqMVdk6",
     "phone": "+216 28 262 829",
     "company": "Octogo Formation & Conseil",
     "role": "admin",
@@ -11,14 +11,16 @@
     "avatar": "https://ui-avatars.com/api/?name=Admin+Octogo&background=8B5CF6&color=fff",
     "createdAt": "2024-01-01T10:00:00.000Z",
     "updatedAt": "2024-01-01T10:00:00.000Z",
-    "lastLogin": "2026-12-07T11:05:47.558Z",
-    "loginCount": 172
+    "lastLogin": "2026-12-07T11:40:25.333Z",
+    "loginCount": 173,
+    "status": "actif",
+    "tokenVersion": 0
   },
   {
     "id": 2,
     "name": "Client Test",
     "email": "client@test.com",
-    "password": "client123",
+    "password": "$2a$12$Y1FWhdmnqOr1R7FHSD4.O.w4xZhlpwft/71lVzSJxrKTz5wB4crf6",
     "phone": "26450657",
     "company": "Test Company",
     "role": "client",
@@ -27,13 +29,15 @@
     "createdAt": "2024-01-01T10:00:00.000Z",
     "updatedAt": "2024-01-01T10:00:00.000Z",
     "lastLogin": "2026-10-20T14:15:12.275Z",
-    "loginCount": 51
+    "loginCount": 51,
+    "status": "actif",
+    "tokenVersion": 0
   },
   {
     "id": 3,
     "name": "Chkiwa AMAL",
     "email": "amalch206@gmail.com",
-    "password": "password123",
+    "password": "$2a$12$q7Wr.GTP3YilVW.BTxhOmuJldi9GwsK/Yg7XhlSGEU5tGygkQg8zu",
     "phone": "26450657",
     "company": "adinot",
     "role": "client",
@@ -42,13 +46,15 @@
     "createdAt": "2026-01-15T13:02:54.427Z",
     "updatedAt": "2026-01-15T13:02:54.427Z",
     "lastLogin": "2026-11-10T10:11:49.116Z",
-    "loginCount": 180
+    "loginCount": 180,
+    "status": "actif",
+    "tokenVersion": 0
   },
   {
     "id": 4,
     "name": "amiraaaa",
     "email": "justf6115@gmail.com",
-    "password": "justf123",
+    "password": "$2a$12$Oxs9mhCLUphKb8DBqe0uHu6xlRKzZxXNe/JfYbJDej/gS6Fy8SdCO",
     "phone": "54785158",
     "company": "adzone",
     "role": "client",
@@ -57,6 +63,52 @@
     "createdAt": "2026-01-15T13:18:38.946Z",
     "updatedAt": "2026-01-15T13:18:38.946Z",
     "lastLogin": "2026-02-05T11:54:57.397Z",
-    "loginCount": 2
+    "loginCount": 2,
+    "status": "actif",
+    "tokenVersion": 0
+  },
+  {
+    "id": 1796723556260,
+    "createdAt": "2026-12-08T09:52:36.260Z",
+    "updatedAt": "2026-12-08T09:56:39.924Z",
+    "prenom": "Biat",
+    "nom": "Academy",
+    "name": "Biat Academy",
+    "email": "admin@biat.com",
+    "password": "$2a$12$EJy.fnQPOcgdIexMDIycPu28DKNW4v8FJurGHnjHGZiP9hITp84oS",
+    "role": "admin",
+    "status": "actif",
+    "tokenVersion": 2,
+    "profil": {},
+    "avatar": null,
+    "lastLogin": "2026-12-08T09:56:39.923Z",
+    "loginCount": 3
+  },
+  {
+    "id": 1796723700479,
+    "createdAt": "2026-12-08T09:55:00.479Z",
+    "updatedAt": "2026-12-08T09:55:59.858Z",
+    "prenom": "Chkiwa",
+    "nom": "AMAL",
+    "name": "Chkiwa AMAL",
+    "email": "jjj@gmail.com",
+    "password": "$2a$12$IcnP8uZJA0d4s/3l6SaJD.MDwqCDS.ZqIUXOeTkLbK5xxmUnC6JYy",
+    "role": "collaborateur",
+    "status": "actif",
+    "tokenVersion": 1,
+    "profil": {
+      "departement": "eff",
+      "fonction": "efef",
+      "matricule": "fef",
+      "telephone": "+21626450657"
+    },
+    "avatar": null,
+    "lastLogin": null,
+    "loginCount": 0,
+    "origine": "inscription",
+    "roleDemande": "collaborateur",
+    "valideLe": "2026-12-08T09:55:59.858Z",
+    "validePar": 1796723556260,
+    "motifRefus": null
   }
 ]

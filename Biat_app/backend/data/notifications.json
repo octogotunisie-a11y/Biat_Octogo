@@ -1,1 +1,28 @@
-[]
+[
+  {
+    "id": 1796723700489,
+    "createdAt": "2026-12-08T09:55:00.489Z",
+    "updatedAt": "2026-12-08T09:55:00.489Z",
+    "titre": "Nouvelle demande d'accès",
+    "message": "Chkiwa AMAL (jjj@gmail.com) demande un compte Collaborateur.",
+    "type": "demande_acces",
+    "lien": "/admin/demandes",
+    "destinataireId": null,
+    "cibleRole": "admin",
+    "createdBy": null,
+    "luPar": []
+  },
+  {
+    "id": 1796723759864,
+    "createdAt": "2026-12-08T09:55:59.864Z",
+    "updatedAt": "2026-12-08T09:55:59.864Z",
+    "titre": "Accès approuvé",
+    "message": "Votre demande d'accès a été approuvée. Vous pouvez vous connecter en tant que Collaborateur.",
+    "type": "success",
+    "lien": null,
+    "destinataireId": 1796723700479,
+    "cibleRole": null,
+    "createdBy": null,
+    "luPar": []
+  }
+]

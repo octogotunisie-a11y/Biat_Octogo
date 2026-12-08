@@ -958,5 +958,43 @@
       "email": "admin@octogo.com"
     },
     "ip": "127.0.0.1"
+  },
+  {
+    "id": 1796723644902,
+    "userId": 1796723556260,
+    "type": "login",
+    "timestamp": "2026-12-08T09:54:04.902Z",
+    "details": {
+      "email": "admin@biat.com"
+    }
+  },
+  {
+    "id": 1796723700487,
+    "userId": 1796723700479,
+    "type": "register",
+    "timestamp": "2026-12-08T09:55:00.487Z",
+    "details": {
+      "name": "Chkiwa AMAL",
+      "email": "jjj@gmail.com",
+      "role": "collaborateur"
+    }
+  },
+  {
+    "id": 1796723746478,
+    "userId": 1796723556260,
+    "type": "login",
+    "timestamp": "2026-12-08T09:55:46.478Z",
+    "details": {
+      "email": "admin@biat.com"
+    }
+  },
+  {
+    "id": 1796723799930,
+    "userId": 1796723556260,
+    "type": "login",
+    "timestamp": "2026-12-08T09:56:39.930Z",
+    "details": {
+      "email": "admin@biat.com"
+    }
   }
 ]
