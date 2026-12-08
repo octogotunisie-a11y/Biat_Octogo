@@ -9,12 +9,24 @@
 const express = require('express');
 const { collection } = require('../store');
 const { journaliser } = require('../security/audit');
+const N = require('../services/notifications');
 
 const router = express.Router();
 const groupes = () => collection('groupes');
 const formations = () => collection('formations');
 const texte = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const ids = (v) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(Number.isFinite))];
+
+// Prévient les nouveaux membres (et le nouveau formateur référent) du groupe.
+function notifierAffectations(n, avant = { collaborateurIds: [], formateurId: null }, par = null) {
+    const anciens = new Set((avant.collaborateurIds || []).map(Number));
+    for (const id of (n.collaborateurIds || []).map(Number).filter((x) => !anciens.has(x))) {
+        N.notifierUtilisateur(id, 'Affectation à un groupe', `Vous avez été ajouté(e) au groupe « ${n.nom} ».`, { type: 'groupe', lien: '/collaborateur/formations', createdBy: par });
+    }
+    if (n.formateurId && Number(n.formateurId) !== Number(avant.formateurId)) {
+        N.notifierUtilisateur(n.formateurId, 'Groupe à suivre', `Vous êtes le formateur référent du groupe « ${n.nom} ».`, { type: 'groupe', lien: '/formateur/groupes', createdBy: par });
+    }
+}
 
 // Contrôle et normalise un groupe ; `actuel` sert de base pour une modification.
 function valider(b, actuel = {}) {
@@ -50,6 +62,7 @@ router.post('/', (req, res) => {
     const { g, erreur } = valider(req.body || {});
     if (erreur) return res.status(400).json({ success: false, message: erreur });
     const n = groupes().insert({ participantsIds: [], ...g, createdBy: req.user.id });
+    notifierAffectations(n, undefined, req.user.id);
     journaliser(req, 'groupe.creation', { cible: { type: 'groupe', id: n.id }, details: { nom: n.nom, membres: n.collaborateurIds.length } });
     res.status(201).json({ success: true, groupe: n });
 });
@@ -60,6 +73,7 @@ router.put('/:id', (req, res) => {
     const { g, erreur } = valider(req.body || {}, actuel);
     if (erreur) return res.status(400).json({ success: false, message: erreur });
     const n = groupes().update(actuel.id, g);
+    notifierAffectations(n, actuel, req.user.id);
     journaliser(req, 'groupe.modification', { cible: { type: 'groupe', id: n.id }, details: { membres: n.collaborateurIds.length } });
     res.json({ success: true, groupe: n });
 });

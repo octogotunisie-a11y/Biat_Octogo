@@ -41,10 +41,27 @@ function supprimerDonnees(doc) {
 }
 
 // ── Droits ───────────────────────────────────────────────────────────────────
+// Visibilité (Knowledge Bank à trois niveaux) :
+//   personnel : l'auteur (et l'administrateur) uniquement
+//   partage   : les membres des formations / groupes désignés (participants et formateurs)
+//   global    : tous les rôles autorisés, après validation de l'administrateur
+// Les documents antérieurs, sans visibilité, sont « global ».
+const VISIBILITES = { personnel: 'Personnel', partage: 'Partagé (formation ou groupe)', global: 'Global (validé par l\'administrateur)' };
+function membreDe(doc, user) {
+    const fIds = (doc.formationIds || []).map(String);
+    const gIds = (doc.groupeIds || []).map(String);
+    const estDans = (liste) => (liste || []).map(Number).includes(Number(user.id));
+    if (collection('formations').all().some((f) => fIds.includes(String(f.id)) && (estDans(f.participantIds) || estDans(f.formateurIds)))) return true;
+    return collection('groupes').all().some((g) => gIds.includes(String(g.id)) && (estDans(g.collaborateurIds) || Number(g.formateurId) === Number(user.id)));
+}
 function peutLire(doc, user) {
     if (user.role === 'admin') return true;
     if (doc.depose && doc.depose.par === user.id) return true; // un contributeur voit ses dépôts
-    return doc.statut === 'publie' && (doc.rolesAutorises || LECTEURS).includes(user.role);
+    if (doc.statut !== 'publie') return false;
+    const vis = doc.visibilite || 'global';
+    if (vis === 'personnel') return false;
+    if (vis === 'partage') return membreDe(doc, user);
+    return (doc.rolesAutorises || LECTEURS).includes(user.role);
 }
 
 // ── Embeddings ───────────────────────────────────────────────────────────────
@@ -166,5 +183,5 @@ async function repondre({ question, user, tache = 'knowledge_bank', k = 6 }) {
 
 module.exports = {
     STATUTS_DOC, LECTEURS, KB_DIR, documents, extraitsDe, enregistrerFichier, cheminFichier, supprimerDonnees,
-    peutLire, calculerEmbeddings, rechercher, repondre, decouper,
+    peutLire, VISIBILITES, calculerEmbeddings, rechercher, repondre, decouper,
 };

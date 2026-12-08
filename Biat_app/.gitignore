@@ -40,3 +40,11 @@ backend/data/resultats.json*
 backend/data/observations.json*
 backend/data/activites.json*
 backend/data/budgets.json*
+
+# Quiz, réponses et documents centralisés : données nominatives (jamais dans Git)
+backend/data/quiz.json*
+backend/data/quiz_affectations.json*
+backend/data/fichiers.json*
+backend/data/fichiers_historique.json*
+backend/data/dossiers.json*
+backend/uploads/

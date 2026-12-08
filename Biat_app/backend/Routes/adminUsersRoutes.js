@@ -153,7 +153,7 @@ router.patch('/users/:id/status', (req, res) => {
 router.get('/demandes', (req, res) => {
     const statut = req.query.status || STATUTS.EN_ATTENTE;
     const liste = C.users.all()
-        .filter((u) => u.origine === 'inscription' || u.roleDemande || u.status === STATUTS.EN_ATTENTE || u.status === STATUTS.REFUSE)
+        .filter((u) => u.origine === 'inscription' || u.roleDemande || u.status === STATUTS.EN_ATTENTE || u.status === STATUTS.REFUSE || (statut === STATUTS.SUSPENDU && u.status === STATUTS.SUSPENDU && u.role !== 'admin'))
         .filter((u) => statut === 'toutes' || (u.status || STATUTS.ACTIF) === statut)
         .map((u) => ({ ...C.presenter(u), roleDemande: u.roleDemande || u.role, motifRefus: u.motifRefus || null, valideLe: u.valideLe || null, refuseLe: u.refuseLe || null }))
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -262,11 +262,14 @@ router.get('/audit', (req, res) => {
     let liste = audit.all();
     if (action) liste = liste.filter((a) => String(a.action).startsWith(action));
     if (userId) liste = liste.filter((a) => String(a.acteurId) === String(userId) || String(a.cible) === String(userId));
-    const noms = Object.fromEntries(C.users.all().map((u) => [String(u.id), u.name]));
+    if (req.query.module) liste = liste.filter((a) => (a.module || String(a.action).split('.')[0]) === req.query.module);
+    if (req.query.resultat) liste = liste.filter((a) => (a.resultat || 'succes') === req.query.resultat);
+    const noms = Object.fromEntries(C.users.all().map((u) => [String(u.id), `${u.prenom || ''} ${u.nom || ''}`.trim() || u.name || u.email]));
     res.json({
         success: true,
         total: liste.length,
-        entrees: liste.slice(-limit).reverse().map((a) => ({ ...a, acteurNom: noms[String(a.acteurId)] || null, cibleNom: noms[String(a.cible)] || null })),
+        modules: [...new Set(audit.all().map((a) => a.module || String(a.action).split('.')[0]))].sort(),
+        entrees: liste.slice(-limit).reverse().map((a) => ({ ...a, module: a.module || String(a.action).split('.')[0], resultat: a.resultat || 'succes', acteurNom: noms[String(a.acteurId)] || null, cibleNom: noms[String(a.cible)] || null })),
     });
 });
 

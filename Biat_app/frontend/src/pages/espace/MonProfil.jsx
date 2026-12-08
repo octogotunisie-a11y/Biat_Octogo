@@ -76,6 +76,7 @@ export default function MonProfil() {
             </div>
             {user.role === 'collaborateur' && (
               <>
+                {ligne('Société / entité', 'societe')}
                 {ligne('Département ou service', 'departement', { requis: true })}
                 {ligne('Fonction', 'fonction', { requis: true })}
                 {ligne('Identifiant professionnel', 'matricule')}

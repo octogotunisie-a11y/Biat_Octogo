@@ -54,7 +54,12 @@ function lireMeta(b) {
         categorie: texte(b.categorie, 80),
         tags: [...new Set(liste(b.tags).map((t) => texte(String(t), 40)).filter(Boolean))].slice(0, 20),
         rolesAutorises: [...new Set(liste(b.rolesAutorises).map(String).filter((r) => KB.LECTEURS.includes(r)))],
+        domaine: texte(b.domaine, 80),
+        visibilite: KB.VISIBILITES[b.visibilite] ? b.visibilite : 'global',
+        formationIds: [...new Set(liste(b.formationIds).map(Number).filter((x) => Number.isFinite(x) && x > 0))].slice(0, 50),
+        groupeIds: [...new Set(liste(b.groupeIds).map(Number).filter((x) => Number.isFinite(x) && x > 0))].slice(0, 50),
     };
+    if (m.visibilite === 'partage' && !m.formationIds.length && !m.groupeIds.length) erreurs.push('Choisissez au moins une formation ou un groupe pour un document partagé.');
     if (!m.titre) erreurs.push('Le titre est obligatoire.');
     if (b.rolesAutorises === undefined) m.rolesAutorises = [...KB.LECTEURS];
     return { m, erreurs };
@@ -65,6 +70,8 @@ function presenter(d, user) {
     const v = {
         id: d.id, racineId: d.racineId, version: d.version, titre: d.titre, description: d.description,
         categorie: d.categorie, tags: d.tags || [], rolesAutorises: d.rolesAutorises || KB.LECTEURS, statut: d.statut,
+        domaine: d.domaine || '', visibilite: d.visibilite || 'global', formationIds: d.formationIds || [], groupeIds: d.groupeIds || [],
+        source: d.source || null,
         fichier: { nom: d.fichier.nomOriginal, format: d.fichier.format, taille: d.fichier.taille },
         nbExtraits: d.nbExtraits, caracteres: d.caracteres, depose: d.depose, decision: d.decision || null,
         createdAt: d.createdAt, updatedAt: d.updatedAt,
@@ -90,23 +97,33 @@ async function creerVersion(req, { racine = null }) {
     const estAdmin = req.user.role === 'admin';
     // Une nouvelle version reprend la fiche de la version précédente, sauf champs fournis.
     const source = racine
-        ? { titre: racine.titre, description: racine.description, categorie: racine.categorie, tags: racine.tags, rolesAutorises: racine.rolesAutorises, ...req.body }
+        ? { titre: racine.titre, description: racine.description, categorie: racine.categorie, tags: racine.tags, rolesAutorises: racine.rolesAutorises, domaine: racine.domaine, visibilite: racine.visibilite, formationIds: racine.formationIds, groupeIds: racine.groupeIds, ...req.body }
         : req.body;
     const { m, erreurs } = lireMeta(source);
     if (erreurs.length) throw new ErreurExtraction(erreurs[0]);
 
+    // Un formateur ne partage qu'avec ses formations et ses groupes.
+    if (!estAdmin && m.visibilite === 'partage') {
+        const D = require('../services/documents');
+        const ctx = D.contexte(req.user);
+        if (m.formationIds.some((id) => !ctx.mesFormations.has(String(id))) || m.groupeIds.some((id) => !ctx.mesGroupes.has(String(id)))) {
+            throw new ErreurExtraction('Vous ne pouvez partager qu\'avec vos formations et vos groupes.');
+        }
+    }
     const stockage = KB.enregistrerFichier(req.file.buffer, ext);
     const versions = racine ? KB.documents().find((d) => d.racineId === racine.racineId) : [];
     const doc = KB.documents().insert({
         ...m,
         racineId: null,
         version: racine ? Math.max(...versions.map((d) => d.version || 1)) + 1 : 1,
-        statut: estAdmin ? 'publie' : 'en_attente',
+        // Seule la visibilité globale passe par la validation de l'administrateur.
+        statut: estAdmin || m.visibilite !== 'global' ? 'publie' : 'en_attente',
+        source: req.source || null,
         fichier: { nomOriginal, format: ext, taille: req.file.size, sha256, stockage },
         nbExtraits: extraits.length,
         caracteres,
         depose: { par: req.user.id, nom: nomCompte(req.compte), role: req.user.role, le: new Date().toISOString() },
-        decision: estAdmin ? { par: req.user.id, nom: nomCompte(req.compte), decision: 'publie', le: new Date().toISOString(), commentaire: 'Dépôt administrateur' } : null,
+        decision: estAdmin || m.visibilite !== 'global' ? { par: req.user.id, nom: nomCompte(req.compte), decision: 'publie', le: new Date().toISOString(), commentaire: estAdmin ? 'Dépôt administrateur' : 'Visibilité restreinte : pas de validation requise' } : null,
         embeddings: { etat: 'absent' },
     });
     const fiche = KB.documents().update(doc.id, { racineId: racine ? racine.racineId : doc.id });
@@ -157,6 +174,11 @@ router.get('/documents', lecteur, (req, res) => {
         .filter((d) => !statut || d.statut === statut)
         .filter((d) => !categorie || d.categorie === categorie)
         .filter((d) => !mes || (d.depose && d.depose.par === req.user.id))
+        .filter((d) => !req.query.visibilite || (d.visibilite || 'global') === req.query.visibilite)
+        .filter((d) => !req.query.domaine || d.domaine === req.query.domaine)
+        .filter((d) => !req.query.formationId || (d.formationIds || []).map(String).includes(String(req.query.formationId)))
+        .filter((d) => !req.query.auteurId || (d.depose && String(d.depose.par) === String(req.query.auteurId)))
+        .filter((d) => !req.query.format || d.fichier.format === req.query.format)
         .filter((d) => !q || [d.titre, d.description, d.categorie, ...(d.tags || [])].join(' ').toLowerCase().includes(q))
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
         .map((d) => presenter(d, req.user));
@@ -219,6 +241,33 @@ router.post('/documents', contributeur, recevoirFichier, async (req, res) => {
     } catch (e) {
         if (e instanceof ErreurExtraction) return res.status(400).json({ success: false, message: e.message });
         console.error('❌ Dépôt Knowledge Bank :', e.message);
+        res.status(500).json({ success: false, message: 'Erreur interne lors du dépôt.' });
+    }
+});
+
+// Réutilisation d'un document existant de « Mes documents » : le contenu est
+// relu depuis le stockage central (sans nouveau téléversement) et la fiche
+// garde la trace de sa source ; le document d'origine ne peut alors plus être
+// supprimé tant que cette fiche existe.
+router.post('/documents/depuis-fichier', contributeur, async (req, res) => {
+    const D = require('../services/documents');
+    const f = D.fichiers().findById((req.body || {}).fichierId);
+    if (!f || f.statut !== 'actif' || !D.peutLire(f, req.user)) return res.status(404).json({ success: false, message: 'Document introuvable' });
+    const c = D.lireContenu(f);
+    if (!c) return res.status(410).json({ success: false, message: 'Le contenu de ce document est absent du stockage.' });
+    const buffer = c.buffer();
+    req.file = { buffer, size: buffer.length, originalname: Buffer.from(f.nom, 'utf8').toString('latin1') };
+    req.body = { titre: f.nom.replace(/\.[^.]+$/, ''), ...req.body };
+    req.source = { fichierId: f.id, version: c.version.numero };
+    try {
+        const d = await creerVersion(req, {});
+        D.tracer(f.id, 'liaison', req.user, { module: 'kb', id: d.id });
+        journaliser(req, 'kb.depuis_document', { cible: { type: 'kb_document', id: d.id }, details: { fichierId: f.id } });
+        if (d.statut === 'publie') apresPublication(d, req.user);
+        res.status(201).json({ success: true, document: presenter(d, req.user) });
+    } catch (e) {
+        if (e instanceof ErreurExtraction) return res.status(400).json({ success: false, message: e.message });
+        console.error('❌ Knowledge Bank depuis un document :', e.message);
         res.status(500).json({ success: false, message: 'Erreur interne lors du dépôt.' });
     }
 });

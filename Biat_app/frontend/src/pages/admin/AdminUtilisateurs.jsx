@@ -9,7 +9,7 @@ import { C, champ, etiquette, Bouton, Alerte, Modale, Confirmation, Pastille, Ca
 
 const VIDE = {
   role: 'collaborateur', status: 'actif', prenom: '', nom: '', email: '', password: '',
-  departement: '', fonction: '', matricule: '', specialite: '', domainesExpertise: '', experience: '', presentation: '', competences: '',
+  societe: '', departement: '', fonction: '', matricule: '', specialite: '', domainesExpertise: '', experience: '', presentation: '', competences: '',
 }
 const enTexte = (v) => (Array.isArray(v) ? v.join(', ') : v || '')
 const dateFr = (d) => (d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—')
@@ -70,7 +70,8 @@ function FormulaireCompte({ initial, creation, onEnregistre, onAnnuler }) {
       {input('Adresse e-mail', 'email', { required: true, type: 'email' })}
       {f.role === 'collaborateur' && (
         <>
-          <div style={g}>{input('Département ou service', 'departement', { required: true })}{input('Fonction', 'fonction', { required: true })}</div>
+          <div style={g}>{input('Société / entité (facultatif)', 'societe')}{input('Département ou service', 'departement', { required: true })}</div>
+          <div style={g}>{input('Fonction', 'fonction', { required: true })}</div>
           {input('Identifiant professionnel', 'matricule')}
         </>
       )}
@@ -260,7 +261,7 @@ export default function AdminUtilisateurs({ roleFixe = '', titre = 'Gestion des 
                       </td>
                       <td style={td}>{ROLES[u.role]?.libelle || u.role}</td>
                       <td style={{ ...td, color: C.muted }}>
-                        {u.role === 'collaborateur' && [p.departement, p.fonction, p.matricule].filter(Boolean).join(' · ')}
+                        {u.role === 'collaborateur' && [p.societe, p.departement, p.fonction, p.matricule].filter(Boolean).join(' · ')}
                         {u.role === 'formateur' && [p.specialite, enTexte(p.domainesExpertise)].filter(Boolean).join(' · ')}
                         {u.role === 'client' && (u.company || '')}
                       </td>

@@ -57,6 +57,10 @@ import AdminDemandes from './pages/admin/AdminDemandes';
 import AdminBudget from './pages/admin/AdminBudget';
 import AdminParametres from './pages/admin/AdminParametres';
 import { PageIntrouvable, AccesRefuse } from './pages/Erreurs';
+import GestionQuiz from './pages/quiz/GestionQuiz';
+import ResultatsQuiz from './pages/quiz/ResultatsQuiz';
+import MesQuiz from './pages/quiz/MesQuiz';
+import MesDocuments from './pages/documents/MesDocuments';
 import { MesFormationsCollaborateur, MonParcours, MesCompetences } from './pages/espace/PagesCollaborateur';
 import { MesFormationsFormateur, MesGroupes, MesParticipants, Exercices, EvaluationsFormateur } from './pages/espace/PagesFormateur';
 
@@ -189,7 +193,10 @@ function AppContent() {
         <Route path="knowledge-bank" element={<AdminKnowledgeBank />} />
         <Route path="budget-roi" element={<AdminBudget />} />
         <Route path="analytics" element={<AdminSuiviPedagogique />} />
-        <Route path="documents" element={<AdminDocuments />} />
+        <Route path="quiz" element={<GestionQuiz role="admin" />} />
+        <Route path="quiz-resultats" element={<ResultatsQuiz role="admin" />} />
+        <Route path="documents" element={<MesDocuments role="admin" />} />
+        <Route path="documents-historique" element={<AdminDocuments />} />
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="activites" element={<AdminJournal />} />
         <Route path="parametres" element={<AdminParametres />} />
@@ -233,6 +240,8 @@ function AppContent() {
         <Route path="evaluations" element={<MesEvaluations />} />
         <Route path="attestations" element={<MesAttestations />} />
         <Route path="bibliotheque" element={<EspaceKnowledgeBank />} />
+        <Route path="quiz" element={<MesQuiz />} />
+        <Route path="documents" element={<MesDocuments role="collaborateur" />} />
         <Route path="assistant" element={<AssistantIA role="collaborateur" />} />
         <Route path="parcours-ia" element={<AssistantApprentissage />} />
         <Route path="profil" element={<MonProfil />} />
@@ -250,6 +259,9 @@ function AppContent() {
         <Route path="exercices" element={<Exercices />} />
         <Route path="evaluations" element={<EvaluationsFormateur />} />
         <Route path="knowledge-bank" element={<EspaceKnowledgeBank />} />
+        <Route path="quiz" element={<GestionQuiz role="formateur" />} />
+        <Route path="resultats" element={<ResultatsQuiz role="formateur" />} />
+        <Route path="documents" element={<MesDocuments role="formateur" />} />
         <Route path="assistant" element={<AssistantIA role="formateur" />} />
         <Route path="profil" element={<MonProfil />} />
         <Route path="suivi" element={<Ancien to="/formateur/formations" />} />

@@ -22,6 +22,7 @@ const emailExiste = (email, saufId = null) =>
 function profilDepuis(role, b = {}) {
     if (role === ROLES.COLLABORATEUR) {
         return {
+            societe: txt(b.societe, 120),
             departement: txt(b.departement, 120),
             fonction: txt(b.fonction, 120),
             matricule: txt(b.matricule, 40),

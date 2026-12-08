@@ -351,6 +351,18 @@ try {
     app.use('/api/notifications', authenticate, notificationsRoutes);
     console.log('✅ Module Notifications chargé');
 } catch (e) { console.error('⚠ Notifications NON chargé:', e.message); }
+
+// Documents centralisés (espaces personnels et partagés)
+try {
+    app.use('/api/fichiers', authenticate, require('./Routes/fichiersRoutes')); // droits contrôlés par document
+    console.log('✅ Module Documents centralisés chargé');
+} catch (e) { console.error('⚠ Documents centralisés NON chargé:', e.message); }
+
+// Quiz et questionnaires
+try {
+    app.use('/api/quiz', authenticate, require('./Routes/quizRoutes')); // droits par rôle dans le routeur
+    console.log('✅ Module Quiz chargé');
+} catch (e) { console.error('⚠ Quiz NON chargé:', e.message); }
 // ==================== 404 ====================
 app.use((req, res) => {
     res.status(404).json({ success: false, message: 'Route non trouvée' });

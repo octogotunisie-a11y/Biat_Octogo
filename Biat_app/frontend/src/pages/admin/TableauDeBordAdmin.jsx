@@ -2,7 +2,8 @@
 // (GET /api/pedagogie/tableau-de-bord). Aucune donnée simulée.
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { UserCog, UserPlus, UserX, Activity, Users, UserCheck, GraduationCap, PlayCircle, CheckCircle2, CalendarClock, Percent, TrendingUp, ClipboardCheck, AlertTriangle, Download, RefreshCw } from 'lucide-react'
+import { UserCog, UserPlus, UserX, Activity, Users, UserCheck, GraduationCap, PlayCircle, CheckCircle2, CalendarClock, Percent, TrendingUp, ClipboardCheck, AlertTriangle, Download, RefreshCw, Layers, ClipboardList, Inbox, FileText } from 'lucide-react'
+import { SuiviQuiz } from '../../components/pedagogie/BlocsQuizDocuments.jsx'
 import { get } from '../../services/apiClient.js'
 import { useAuth } from '../../AuthContext.jsx'
 import { C, Carte, Alerte, Chargement, Bouton } from '../../components/ui/kit.jsx'
@@ -24,6 +25,8 @@ export default function TableauDeBordAdmin() {
     [t.comptesEnAttente, 'demande(s) d\'accès en attente', '/admin/demandes'],
     [t.documentsKBEnAttente, 'document(s) Knowledge Bank à valider', '/admin/knowledge-bank'],
     [t.presencesASaisir, 'session(s) passée(s) sans présences complètes', '/admin/analytics'],
+    [t.copiesACorriger, 'copie(s) de quiz à corriger', '/admin/quiz-resultats'],
+    [t.documentsGlobalEnAttente, 'document(s) proposé(s) en accès global', '/admin/documents?espace=global'],
   ].filter(([n]) => n > 0)
   const statuts = Object.entries(d.statuts).filter(([, n]) => n > 0).map(([s, n]) => ({ statut: STATUTS_FORMATION[s].libelle, formations: n }))
 
@@ -65,7 +68,12 @@ export default function TableauDeBordAdmin() {
         <Tuile icone={PlayCircle} libelle="En cours" valeur={c.formationsEnCours} accent={C.orange} />
         <Tuile icone={CheckCircle2} libelle="Terminées" valeur={c.formationsTerminees} accent={C.success} detail={`${c.collaborateursFormes} collaborateur(s) formé(s)`} />
         <Tuile icone={CalendarClock} libelle="Sessions à venir" valeur={c.sessionsAVenir} />
+        <Tuile icone={Layers} libelle="Groupes" valeur={c.groupes} detail={<Link to="/admin/groupes" style={{ color: C.blue }}>Gérer les groupes</Link>} />
+        <Tuile icone={ClipboardList} libelle="Quiz" valeur={c.quiz} detail={`${d.quiz.quizPublies} publié(s)`} />
+        <Tuile icone={Inbox} libelle="Réponses reçues" valeur={c.reponsesQuiz} accent={C.orange} detail={`participation ${fmt(d.quiz.tauxParticipation, ' %')}`} />
+        <Tuile icone={FileText} libelle="Documents" valeur={c.documents} detail={<Link to="/admin/documents" style={{ color: C.blue }}>Gestion documentaire</Link>} />
       </GrilleTuiles>
+      <SuiviQuiz quiz={d.quiz} base="/admin" />
 
       <GrilleTuiles min={240}>
         <Tuile icone={Percent} libelle="Taux de participation" valeur={fmt(d.tauxPresence, ' %')} detail={d.presencesSaisies ? `présents sur ${d.presencesSaisies} présences saisies` : 'aucune présence saisie'} accent={C.orange} />
