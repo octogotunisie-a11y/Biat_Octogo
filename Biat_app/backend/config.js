@@ -34,6 +34,10 @@ module.exports = {
     AUTO_ACTIVER_COLLABORATEURS: process.env.AUTO_ACTIVER_COLLABORATEURS !== 'false',
     // Domaines d'e-mail professionnels acceptés pour l'activation automatique
     // (ex. "biat.com.tn,octogo.tn"). Vide = aucun filtrage par domaine.
+    // Phase 1 : l'IA est désactivée. Aucun appel à un fournisseur externe n'est
+    // possible et aucune clé ne peut être saisie tant que IA_ACTIVEE n'est pas
+    // explicitement passé à true (phase 2, après accord de la DSI).
+    IA_ACTIVEE: String(process.env.IA_ACTIVEE || 'false').toLowerCase() === 'true',
     DOMAINES_PROFESSIONNELS: (process.env.DOMAINES_PROFESSIONNELS || '')
         .split(',').map((d) => d.trim().toLowerCase()).filter(Boolean),
 };

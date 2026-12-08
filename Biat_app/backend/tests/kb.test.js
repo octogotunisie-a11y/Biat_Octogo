@@ -15,7 +15,7 @@ const BASE = `http://127.0.0.1:${PORT}/api`;
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'octogo-kb-'));
 const STORAGE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'octogo-kb-fichiers-'));
 const CLE = 'sk-kb-test-0123456789';
-const ENV = { ...process.env, PORT: String(PORT), DATA_DIR, STORAGE_DIR, JWT_SECRET: 'secret-de-test-uniquement', NODE_ENV: 'test', AI_KEYS_MASTER_KEY: 'cle-maitre-de-test-uniquement-0123456789' };
+const ENV = { ...process.env, PORT: String(PORT), DATA_DIR, STORAGE_DIR, JWT_SECRET: 'secret-de-test-uniquement', NODE_ENV: 'test', IA_ACTIVEE: 'true', AI_KEYS_MASTER_KEY: 'cle-maitre-de-test-uniquement-0123456789' };
 let serveur; let faux;
 const j = {}; const ids = {};
 const appelsChat = [];

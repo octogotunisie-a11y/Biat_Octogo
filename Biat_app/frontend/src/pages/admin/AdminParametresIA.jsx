@@ -7,6 +7,7 @@ import { Plug, Cpu, GitBranch, Gauge, FlaskConical, Plus, Pencil, Trash2, CheckC
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { get, post, put, del } from '../../services/apiClient.js'
 import { C, champ, etiquette, Bouton, Alerte, Modale, Confirmation, Pastille, Carte, Chargement } from '../../components/ui/kit.jsx'
+import { BandeauIA, TableauModulesIA } from '../../components/ia/EtatIA.jsx'
 
 const ONGLETS = [
   ['fournisseurs', 'Fournisseurs', Plug], ['modeles', 'Modèles', Cpu], ['fonctionnalites', 'Fonctionnalités', GitBranch],
@@ -448,9 +449,22 @@ export default function AdminParametresIA() {
           Moteur IA central : fournisseurs, modèles et consommation. Modèle par défaut : <strong>{defaut ? defaut.libelle || defaut.modele : 'aucun'}</strong>.
         </p>
       </div>
+      {etat && !etat.iaActivee && (
+        <>
+          <BandeauIA etat={etat}>
+            Phase 1 : aucun fournisseur ni aucune clé API ne peut être enregistré, et aucun appel à un modèle n'est possible.
+            L'activation se fera en phase 2, après validation de la DSI, en passant IA_ACTIVEE=true côté serveur.
+            Les écrans ci-dessous sont consultables en lecture seule.
+          </BandeauIA>
+          <div>
+            <h2 style={{ fontSize: '1.05rem', color: C.navy, margin: '0 0 10px' }}>OCTOGO AI ENGINE : les six modules</h2>
+            <TableauModulesIA />
+          </div>
+        </>
+      )}
       <Alerte>{erreur}</Alerte>
       <Alerte type="succes">{succes}</Alerte>
-      {etat && !etat.cleMaitreConfiguree && (
+      {etat && etat.iaActivee && !etat.cleMaitreConfiguree && (
         <Alerte>La variable AI_KEYS_MASTER_KEY n'est pas définie dans backend/.env : le serveur ne peut pas chiffrer de clé API. Ajoutez-la puis redémarrez le backend.</Alerte>
       )}
       <div role="tablist" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderBottom: `1px solid ${C.border}` }}>
@@ -462,13 +476,13 @@ export default function AdminParametresIA() {
         ))}
       </div>
       {!etat ? <Chargement /> : (
-        <>
+        <fieldset disabled={!etat.iaActivee} style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
           {onglet === 'fournisseurs' && <OngletFournisseurs {...props} />}
           {onglet === 'modeles' && <OngletModeles {...props} />}
           {onglet === 'fonctionnalites' && <OngletFonctionnalites key={JSON.stringify(etat.reglages.routes)} {...props} />}
           {onglet === 'consommation' && <OngletConsommation key={JSON.stringify(etat.reglages.quotas)} {...props} />}
           {onglet === 'essai' && <OngletEssai {...props} />}
-        </>
+        </fieldset>
       )}
     </div>
   )

@@ -28,3 +28,7 @@ backend/data/ai_alerts.json
 # Knowledge Bank : fichiers déposés (privés) et extraits indexés
 backend/storage/
 backend/data/kb_*.json*
+
+# Génération IA : demandes, versions et textes sources extraits
+backend/data/ia_generations.json
+backend/data/ia_sources_*.json

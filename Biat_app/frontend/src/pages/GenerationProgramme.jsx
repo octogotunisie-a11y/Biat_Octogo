@@ -646,7 +646,7 @@ const GenerationProgramme = () => {
             fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em',
             marginBottom: '1rem', maxWidth: 700,
           }}>
-            Concevez votre programme de formation <span style={{ color: '#F6C68A' }}>avec intelligence.</span>
+            Concevez votre programme de formation <span style={{ color: '#F6C68A' }}>à partir de nos modèles.</span>
           </h1>
           <p style={{
             fontSize: '1.05rem', color: 'rgba(255,255,255,0.78)',

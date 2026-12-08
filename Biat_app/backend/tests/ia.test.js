@@ -14,7 +14,7 @@ const PORT_FAUX = 5199;
 const BASE = `http://127.0.0.1:${PORT}/api`;
 const DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'octogo-ia-'));
 const CLE_TEST = 'sk-test-0123456789abcdef';
-const ENV = { ...process.env, PORT: String(PORT), DATA_DIR, JWT_SECRET: 'secret-test', NODE_ENV: 'test', AI_KEYS_MASTER_KEY: 'cle-maitre-de-test-uniquement-0123456789' };
+const ENV = { ...process.env, PORT: String(PORT), DATA_DIR, JWT_SECRET: 'secret-test', NODE_ENV: 'test', IA_ACTIVEE: 'true', AI_KEYS_MASTER_KEY: 'cle-maitre-de-test-uniquement-0123456789' };
 let serveur; let faux; let jetonAdmin; let jetonCollab;
 const recues = [];
 

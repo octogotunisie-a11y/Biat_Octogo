@@ -42,6 +42,8 @@ import AdminJournal from './pages/admin/AdminJournal';
 import AdminParametresIA from './pages/admin/AdminParametresIA';
 import AdminKnowledgeBank from './pages/admin/AdminKnowledgeBank';
 import EspaceKnowledgeBank from './pages/espace/EspaceKnowledgeBank';
+import AdminGenerationIA from './pages/admin/AdminGenerationIA';
+import { OctogoAIEngine, AIKnowledgeBank, AIEvaluation, AIAnalyse, AssistantIA, AssistantApprentissage } from './pages/ia/ModulesIA';
 import MotDePasseOublie from './pages/MotDePasseOublie';
 import ReinitialiserMotDePasse from './pages/ReinitialiserMotDePasse';
 import EspaceLayout from './layouts/EspaceLayout';
@@ -213,6 +215,14 @@ function AppContent() {
         <Route path="parametres-ia" element={<AdminParametresIA />} />
         <Route path="knowledge-bank" element={<AdminKnowledgeBank />} />
         <Route path="settings" element={<AdminPlaceholder />} />
+
+        {/* OCTOGO AI (phase 1 : IA non activée, interfaces prêtes) */}
+        <Route path="octogo-ai" element={<OctogoAIEngine />} />
+        <Route path="octogo-ai/programmes" element={<AdminGenerationIA key="programme" filtre="programme" />} />
+        <Route path="octogo-ai/supports" element={<AdminGenerationIA key="contenu" filtre="contenu" />} />
+        <Route path="octogo-ai/knowledge" element={<AIKnowledgeBank />} />
+        <Route path="octogo-ai/evaluation" element={<AIEvaluation />} />
+        <Route path="octogo-ai/analyse" element={<AIAnalyse />} />
       </Route>
 
       {/* ========== ESPACES COLLABORATEUR ET FORMATEUR ========== */}
@@ -225,6 +235,8 @@ function AppContent() {
           <Route index element={<AccueilEspace />} />
           <Route path="profil" element={<MonProfil />} />
           <Route path="knowledge-bank" element={<EspaceKnowledgeBank />} />
+          <Route path="assistant" element={<AssistantIA role={role} />} />
+          {role === 'collaborateur' && <Route path="parcours-ia" element={<AssistantApprentissage />} />}
           <Route path="*" element={<Navigate to={`/${role}`} replace />} />
         </Route>
       ))}
