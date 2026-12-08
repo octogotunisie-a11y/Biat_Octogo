@@ -376,3 +376,20 @@ test('journal : module et résultat renseignés, filtre par module', async () =>
     assert.ok(r.body.entrees.every((x) => x.module === 'quiz'));
     assert.strictEqual((await appel('GET', '/admin/audit', null, j.Fanny)).status, 403);
 });
+
+test('tableaux de bord : quiz, réponses, documents et groupes comptés', async () => {
+    let r = await appel('GET', '/pedagogie/tableau-de-bord', null, j.ada);
+    assert.strictEqual(r.body.compteurs.groupes, 1);
+    assert.strictEqual(r.body.compteurs.quiz, 2);
+    assert.strictEqual(r.body.compteurs.reponsesQuiz, 1);
+    assert.ok(r.body.compteurs.documents >= 2);
+    r = await appel('GET', '/pedagogie/tableau-de-bord', null, j.Fanny);
+    assert.strictEqual(r.body.quiz.envois, 5, '3 affectations du quiz admin dans son périmètre + 2 du sien');
+    assert.ok(Array.isArray(r.body.calendrier));
+    r = await appel('GET', '/pedagogie/tableau-de-bord', null, j.Lina);
+    assert.strictEqual(r.body.compteurs.quizAFaire, 1);
+    assert.ok(r.body.documentsRecents.some((d) => d.id === ids.doc), 'support de sa formation');
+    r = await appel('GET', '/pedagogie/budget', null, j.ada);
+    const l = r.body.lignes.find((x) => x.formationId === ids.f);
+    assert.strictEqual(l.reponsesQuiz, 1);
+});

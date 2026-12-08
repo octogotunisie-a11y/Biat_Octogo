@@ -382,6 +382,52 @@ function dernieresActivites(comptes) {
     }));
 }
 
+// ── Quiz et documents dans les tableaux de bord ─────────────────────────────
+// Chiffres calculés sur les affectations réelles ; null quand rien n'existe.
+function syntheseQuiz(quizListe, user = null) {
+    const Q = require('../services/quiz');
+    const ids = new Set(quizListe.map((q) => String(q.id)));
+    const parQuiz = Object.fromEntries(quizListe.map((q) => [String(q.id), q]));
+    let affs = Q.affectations().find((a) => ids.has(String(a.quizId)));
+    if (user && user.role === 'formateur') affs = quizListe.flatMap((q) => Q.affectationsDuQuiz(q, user));
+    const repondu = affs.filter((a) => Q.REPONDU.includes(a.statut));
+    const notes = affs.filter((a) => a.score !== null && a.score !== undefined && a.scoreMax).map((a) => (a.score / a.scoreMax) * 100);
+    return {
+        quiz: quizListe.length,
+        quizPublies: quizListe.filter((q) => q.statut === 'publie').length,
+        envois: affs.length,
+        reponsesRecues: repondu.length,
+        enAttente: affs.filter((a) => ['non_commence', 'en_cours'].includes(Q.statutEffectif(a, parQuiz[String(a.quizId)]))).length,
+        aCorriger: affs.filter((a) => a.statut === 'soumis').length,
+        tauxParticipation: affs.length ? P.arrondi((repondu.length / affs.length) * 100) : null,
+        scoreMoyen: notes.length ? P.arrondi(P.moyenne(notes)) : null,
+        recents: quizListe.filter((q) => q.statut !== 'brouillon').sort((a, b) => String(b.publieLe || b.updatedAt).localeCompare(String(a.publieLe || a.updatedAt))).slice(0, 5)
+            .map((q) => { const v = Q.presenterQuiz(q); return { id: v.id, titre: v.titre, statut: v.statut, libelleStatut: v.libelleStatut, destinataires: v.destinataires, reponsesRecues: v.reponsesRecues, aCorriger: v.aCorriger, dateLimite: v.dateLimite }; }),
+    };
+}
+
+function quizCollaborateur(user) {
+    const Q = require('../services/quiz');
+    const vues = Q.affectations().find((a) => Number(a.utilisateurId) === Number(user.id))
+        .map((a) => { const qz = Q.quiz().findById(a.quizId); return qz && qz.statut !== 'supprime' ? Q.vueParticipant(Q.appliquerChrono(a, qz), qz) : null; })
+        .filter(Boolean)
+        .map(({ questions, reponses, ...v }) => v);
+    return {
+        aFaire: vues.filter((v) => ['non_commence', 'en_cours'].includes(v.statut))
+            .sort((a, b) => String(a.dateLimite || '9999').localeCompare(String(b.dateLimite || '9999'))),
+        derniersResultats: vues.filter((v) => v.statut === 'publie').sort((a, b) => String(b.resultat.publieLe).localeCompare(String(a.resultat.publieLe))).slice(0, 5),
+        enCorrection: vues.filter((v) => ['soumis', 'corrige'].includes(v.statut)).length,
+    };
+}
+
+function documentsRecents(user, n = 5) {
+    const D = require('../services/documents');
+    const ctx = D.contexte(user);
+    return D.fichiers().all().filter((f) => f.statut === 'actif' && D.peutLire(f, user, ctx))
+        .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0, n)
+        .map((f) => { const v = D.presenter(f, user); return { id: v.id, nom: v.nom, type: v.type, extension: v.extension, taille: v.taille, modifieLe: v.modifieLe, proprietaire: v.proprietaire, espace: v.espace }; });
+}
+
 function tableauAdmin() {
     const comptes = P.users().all();
     const actifs = comptes.filter((u) => (u.status || 'actif') === 'actif');
@@ -406,8 +452,17 @@ function tableauAdmin() {
     const prochaines = vis.flatMap((f) => (f.sessions || []).filter((s) => s.date >= jour).map((s) => ({ ...s, formationId: f.id, formation: f.titre })))
         .sort((a, b) => (a.date + a.heureDebut).localeCompare(b.date + b.heureDebut)).slice(0, 6);
     const kb = require('../store').collection('kb_documents').all();
+    const quizTous = require('../services/quiz').quiz().all().filter((q) => q.statut !== 'supprime');
+    const quiz = syntheseQuiz(quizTous);
+    const docs = require('../services/documents').fichiers().all().filter((f) => f.statut === 'actif');
     return {
+        quiz,
+        documents: { total: docs.length, globalEnAttente: docs.filter((f) => f.global === 'en_attente').length },
         compteurs: {
+            groupes: P.groupes().all().length,
+            quiz: quiz.quiz,
+            reponsesQuiz: quiz.reponsesRecues,
+            documents: docs.length,
             collaborateurs: collabs.length,
             formateurs: actifs.filter((u) => u.role === 'formateur').length,
             formations: fs.length,
@@ -445,6 +500,8 @@ function tableauAdmin() {
             comptesEnAttente: comptes.filter((u) => u.status === 'en_attente').length,
             documentsKBEnAttente: kb.filter((d) => d.statut === 'en_attente').length,
             presencesASaisir: vis.reduce((n, f) => n + P.sessionsASaisir(f).length, 0),
+            copiesACorriger: quiz.aCorriger,
+            documentsGlobalEnAttente: docs.filter((f) => f.global === 'en_attente').length,
         },
     };
 }
@@ -462,8 +519,15 @@ function tableauFormateur(user) {
     }, 0);
     const prochaines = fs.flatMap((f) => (f.sessions || []).filter((s) => s.date >= jour).map((s) => ({ ...s, formationId: f.id, formation: f.titre })))
         .sort((a, b) => (a.date + a.heureDebut).localeCompare(b.date + b.heureDebut)).slice(0, 8);
+    const quiz = syntheseQuiz(require('../services/quiz').quizVisibles(user), user);
     return {
+        quiz,
+        documentsRecents: documentsRecents(user),
+        calendrier: fs.flatMap((f) => (f.sessions || []).map((s) => ({ date: s.date, heureDebut: s.heureDebut, heureFin: s.heureFin, lieu: s.lieu || '', formationId: f.id, formation: f.titre }))),
         compteurs: {
+            quizEnvoyes: quiz.quizPublies,
+            reponsesQuiz: quiz.reponsesRecues,
+            copiesACorriger: quiz.aCorriger,
             formations: fs.length,
             formationsEnCours: fs.filter((f) => f.statut === 'en_cours').length,
             participants: participants.size,
@@ -492,8 +556,12 @@ function tableauCollaborateur(user) {
     }));
     const evals = P.evaluations().find((e) => fIds.includes(Number(e.formationId)) && e.statut !== 'brouillon');
     const mesRes = P.resultats().find((r) => Number(r.participantId) === Number(user.id) && evals.some((e) => String(e.id) === String(r.evaluationId)));
+    const quiz = quizCollaborateur(user);
     return {
+        quiz,
+        documentsRecents: documentsRecents(user),
         compteurs: {
+            quizAFaire: quiz.aFaire.length,
             aVenir: parcours.filter((p) => p.statut === 'publiee').length,
             enCours: parcours.filter((p) => p.statut === 'en_cours').length,
             terminees: parcours.filter((p) => p.statut === 'terminee').length,
@@ -595,6 +663,8 @@ const budgets = () => require('../store').collection('budgets');
 const montant = (v) => (v === '' || v === null || v === undefined ? null : Number(v));
 
 router.get('/budget', admin, (req, res) => {
+    const Q = require('../services/quiz');
+    const quizTous = Q.quiz().all().filter((q) => q.statut !== 'supprime');
     const parFormation = Object.fromEntries(budgets().all().map((b) => [String(b.formationId), b]));
     const lignes = P.formations().all().filter((f) => f.statut !== 'annulee' || parFormation[String(f.id)]).map((f) => {
         const b = parFormation[String(f.id)] || {};
@@ -603,7 +673,9 @@ router.get('/budget', admin, (req, res) => {
         const comp = P.competencesAvantApres([Number(f.id)]).filter((c) => c.progression !== null);
         const attestations = P.ids(f.participantIds).filter((pid) => (P.eligibiliteAttestation(f, pid) || {}).eligible).length;
         const cout = Number.isFinite(b.coutReel) ? b.coutReel : null;
+        const sq = syntheseQuiz(quizTous.filter((q) => Number(q.formationId) === Number(f.id)));
         return {
+            quiz: sq.quiz, reponsesQuiz: sq.reponsesRecues, participationQuiz: sq.tauxParticipation, scoreMoyenQuiz: sq.scoreMoyen,
             formationId: f.id, titre: f.titre, statut: f.statut, domaine: f.domaine || '',
             budgetPrevu: Number.isFinite(b.budgetPrevu) ? b.budgetPrevu : null, coutReel: cout,
             ecart: Number.isFinite(b.budgetPrevu) && cout !== null ? P.arrondi(cout - b.budgetPrevu, 2) : null,
