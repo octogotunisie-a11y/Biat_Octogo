@@ -5,7 +5,7 @@ import {
   LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
   GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
   Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
-  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, Receipt, UserPlus, Wallet
+  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, Receipt, UserPlus, Wallet, ListChecks
 } from 'lucide-react'
 
 const C = {
@@ -45,6 +45,8 @@ const NAV_GROUPS = [
     items: [
       { to: '/admin/formations', label: 'Gestion des formations', icon: BookOpen },
       { to: '/admin/groupes', label: 'Gestion des groupes', icon: Layers },
+      { to: '/admin/quiz', label: 'Gestion des Quiz', icon: ListChecks },
+      { to: '/admin/quiz-resultats', label: 'Réponses et résultats', icon: BarChart3 },
       { to: '/admin/knowledge-bank', label: 'Knowledge Bank', icon: Library },
       { to: '/admin/documents', label: 'Gestion documentaire', icon: FileText },
       { to: '/admin/programmes', label: 'Programmes', icon: ClipboardList },

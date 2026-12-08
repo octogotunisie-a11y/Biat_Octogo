@@ -2,7 +2,7 @@
 // en-tête avec l'utilisateur connecté, contenu responsive.
 import React, { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, GraduationCap, Route as IconeParcours, Target, ClipboardCheck, Award, MessageCircle, Sparkles, Library, UserCircle, LogOut, Menu, X, Layers, Users, PenSquare, ChevronLeft, ChevronRight } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Route as IconeParcours, Target, ClipboardCheck, Award, MessageCircle, Sparkles, Library, UserCircle, LogOut, Menu, X, Layers, Users, PenSquare, ChevronLeft, ChevronRight, ListChecks, FolderOpen, BarChart3 } from 'lucide-react'
 import { useAuth } from '../AuthContext.jsx'
 import { ROLES } from '../config/roles.js'
 import { C } from '../components/ui/kit.jsx'
@@ -15,10 +15,12 @@ const NAVIGATION = {
     { to: '/collaborateur/parcours', label: 'Mon parcours', icone: IconeParcours },
     { to: '/collaborateur/competences', label: 'Mes compétences', icone: Target },
     { to: '/collaborateur/evaluations', label: 'Mes évaluations', icone: ClipboardCheck },
+    { to: '/collaborateur/quiz', label: 'Mes Quiz', icone: ListChecks },
     { to: '/collaborateur/attestations', label: 'Mes attestations', icone: Award },
-    { to: '/collaborateur/assistant', label: 'Assistant IA pédagogique', icone: MessageCircle },
+    { to: '/collaborateur/assistant', label: 'Assistant pédagogique', icone: MessageCircle },
     { to: '/collaborateur/parcours-ia', label: 'Apprentissage personnalisé', icone: Sparkles },
     { to: '/collaborateur/bibliotheque', label: 'Bibliothèque pédagogique', icone: Library },
+    { to: '/collaborateur/documents', label: 'Mes documents', icone: FolderOpen },
     { to: '/collaborateur/profil', label: 'Mon profil', icone: UserCircle },
   ],
   formateur: [
@@ -27,9 +29,12 @@ const NAVIGATION = {
     { to: '/formateur/groupes', label: 'Mes groupes', icone: Layers },
     { to: '/formateur/participants', label: 'Gestion des participants', icone: Users },
     { to: '/formateur/exercices', label: 'Exercices et activités', icone: PenSquare },
+    { to: '/formateur/quiz', label: 'Quiz et questionnaires', icone: ListChecks },
     { to: '/formateur/evaluations', label: 'Évaluations', icone: ClipboardCheck },
-    { to: '/formateur/assistant', label: 'Assistant IA', icone: MessageCircle },
-    { to: '/formateur/knowledge-bank', label: 'Knowledge Bank / Capitalisation', icone: Library },
+    { to: '/formateur/resultats', label: 'Résultats des participants', icone: BarChart3 },
+    { to: '/formateur/assistant', label: 'Assistant pédagogique', icone: MessageCircle },
+    { to: '/formateur/knowledge-bank', label: 'Knowledge Bank', icone: Library },
+    { to: '/formateur/documents', label: 'Mes documents', icone: FolderOpen },
     { to: '/formateur/profil', label: 'Mon profil', icone: UserCircle },
   ],
 }

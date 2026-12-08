@@ -2,7 +2,8 @@
 // GET /api/pedagogie/tableau-de-bord). Aucune donnée simulée.
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { GraduationCap, Users, Layers, CalendarClock, ClipboardCheck, PenLine, Percent, BarChart3, PlayCircle, CheckCircle2, Award, ListChecks } from 'lucide-react'
+import { GraduationCap, Users, Layers, CalendarClock, ClipboardCheck, PenLine, Percent, BarChart3, PlayCircle, CheckCircle2, Award, ListChecks, Send, Inbox, ClipboardList } from 'lucide-react'
+import { QuizAFaire, DerniersResultatsQuiz, SuiviQuiz, DocumentsRecents, CalendrierSessions } from '../../components/pedagogie/BlocsQuizDocuments.jsx'
 import { get } from '../../services/apiClient.js'
 import { C, Carte, Alerte, Chargement } from '../../components/ui/kit.jsx'
 import { Tuile, GrilleTuiles, AvantApres, Tableau, ProchainesSessions, StatutFormation, BarreProgression, Vide, fmt, dateFr } from '../../components/pedagogie/Indicateurs.jsx'
@@ -38,11 +39,18 @@ export function TableauFormateur() {
         <Tuile icone={BarChart3} libelle="Moyenne des résultats" valeur={fmt(d.moyenne, ' %')} accent={C.success} />
         <Tuile icone={ClipboardCheck} libelle="Évaluations ouvertes" valeur={c.evaluationsOuvertes} />
         <Tuile icone={PenLine} libelle="Résultats à saisir" valeur={c.resultatsASaisir} />
+        <Tuile icone={Send} libelle="Quiz envoyés" valeur={c.quizEnvoyes} />
+        <Tuile icone={Inbox} libelle="Réponses reçues" valeur={c.reponsesQuiz} accent={C.orange} detail={c.copiesACorriger ? <Link to="/formateur/resultats" style={lien}>{c.copiesACorriger} à corriger</Link> : undefined} />
       </GrilleTuiles>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
+        <SuiviQuiz quiz={d.quiz} base="/formateur" />
+        <CalendrierSessions sessions={d.calendrier || []} />
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16 }}>
         <ProchainesSessions sessions={d.prochainesSessions} />
         <Carte titre="Évolution des compétences de mes participants"><AvantApres competences={d.competences} hauteur={200} /></Carte>
       </div>
+      <DocumentsRecents documents={d.documentsRecents || []} base="/formateur" />
       <Carte titre="Mes formations" action={<Link to="/formateur/formations" style={lien}>Suivi pédagogique</Link>}>
         <Tableau cle="cle" lignes={d.formations} vide="Aucune formation ne vous est encore affectée." colonnes={[
           ['libelle', 'Formation', (v) => <strong style={{ color: C.navy }}>{v}</strong>], ['statut', 'Statut', (v) => <StatutFormation s={v} />],
@@ -62,8 +70,10 @@ export function TableauCollaborateur() {
   const c = d.compteurs
   return (
     <div style={{ display: 'grid', gap: 16 }}>
+      {c.quizAFaire > 0 && <Alerte type="info">{c.quizAFaire} quiz à compléter. <Link to="/collaborateur/quiz" style={{ fontWeight: 700 }}>Ouvrir Mes Quiz</Link></Alerte>}
       {c.qcmAPasser > 0 && <Alerte type="info">{c.qcmAPasser} QCM vous attend(ent). <Link to="/collaborateur/evaluations" style={{ fontWeight: 700 }}>Passer le QCM</Link></Alerte>}
       <GrilleTuiles min={150}>
+        <Tuile icone={ClipboardList} libelle="Quiz à faire" valeur={c.quizAFaire} accent={C.orange} detail={<Link to="/collaborateur/quiz" style={lien}>Mes Quiz</Link>} />
         <Tuile icone={PlayCircle} libelle="En cours" valeur={c.enCours} accent={C.orange} />
         <Tuile icone={ListChecks} libelle="À faire" valeur={c.aVenir} />
         <Tuile icone={CheckCircle2} libelle="Terminées" valeur={c.terminees} accent={C.success} />
@@ -71,6 +81,11 @@ export function TableauCollaborateur() {
         <Tuile icone={BarChart3} libelle="Ma moyenne" valeur={fmt(d.moyenne, ' %')} />
         <Tuile icone={Award} libelle="Attestations" valeur={c.attestations} detail={<Link to="/collaborateur/attestations" style={lien}>Voir</Link>} />
       </GrilleTuiles>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
+        <QuizAFaire quiz={d.quiz?.aFaire || []} />
+        <DerniersResultatsQuiz resultats={d.quiz?.derniersResultats || []} />
+        <DocumentsRecents documents={d.documentsRecents || []} base="/collaborateur" />
+      </div>
       <Carte titre="Mon parcours de formation">
         {!d.parcours.length ? <Vide texte="Vous n'êtes inscrit(e) à aucune formation pour l'instant." /> : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
