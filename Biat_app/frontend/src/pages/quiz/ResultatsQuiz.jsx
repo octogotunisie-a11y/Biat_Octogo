@@ -35,16 +35,16 @@ export default function ResultatsQuiz({ role }) {
   const [filtre, setFiltre] = useState({ q: '', statut: '' })
   const [page, setPage] = useState(1)
   const [copie, setCopie] = useState(null)
-  const quizId = params.get('quiz') || ''
 
   useEffect(() => { get('/api/quiz').then((r) => setListe(r.quiz.filter((q) => q.destinataires > 0))).catch((e) => setErreur(e.message)) }, [])
+  // Sans ?quiz= dans l'adresse, le quiz envoyé le plus récent est affiché.
+  const quizId = params.get('quiz') || (liste && liste.length ? String(liste[0].id) : '')
   const charger = useCallback(() => {
     if (!quizId) { setD(null); return }
     setErreur('')
     get(`/api/quiz/${quizId}/resultats`).then(setD).catch((e) => setErreur(e.message))
   }, [quizId])
   useEffect(() => { charger() }, [charger])
-  useEffect(() => { if (!quizId && liste && liste.length) setParams({ quiz: liste[0].id }, { replace: true }) }, [quizId, liste, setParams])
 
   const notifier = (m) => { setSucces(m); setTimeout(() => setSucces(''), 6000) }
   const action = async (fn) => { try { const r = await fn(); notifier(r.message); charger() } catch (e) { setErreur(e.message) } }
