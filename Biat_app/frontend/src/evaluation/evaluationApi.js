@@ -12,7 +12,7 @@ const HOST = (window.location.hostname === 'localhost' || window.location.hostna
     ? '127.0.0.1'
     : window.location.hostname;
 
-const API = `${window.location.protocol}//${HOST}:5000/api/evaluation`;
+const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api/evaluation`;
 const TIMEOUT_MS = 12000;
 
 async function appel(chemin, options = {}) {

@@ -12,7 +12,7 @@ const C = {
   success: '#10B981', danger: '#C0392B', gold: '#C9A227',
 }
 
-const API = 'http://127.0.0.1:5000/api'
+const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api`
 const getToken = () => localStorage.getItem('token') || ''
 
 const empty = {

@@ -177,23 +177,18 @@ function AppContent() {
         <Route path="participants" element={<AdminParticipants />} />
         <Route path="programmes" element={<AdminProgrammes />} />
         <Route path="generation" element={<GenerationProgramme />} />
+        <Route path="groupes" element={<AdminGroupes />} />
+        <Route path="agenda" element={<AdminAgenda />} />
+        <Route path="formations" element={<AdminFormations />} />
+        <Route path="emails" element={<AdminEmails />} />
+        <Route path="notifications" element={<AdminNotifications />} />
 
         {/* Modules en attente de développement */}
-        <Route path="groupes" element={<AdminPlaceholder />} />
-        <Route path="formations" element={<AdminPlaceholder />} />
-        <Route path="agenda" element={<AdminPlaceholder />} />
-        <Route path="emails" element={<AdminPlaceholder />} />
         <Route path="documents-admin" element={<AdminPlaceholder />} />
         <Route path="rapports" element={<AdminPlaceholder />} />
-        <Route path="notifications" element={<AdminPlaceholder />} />
         <Route path="activity" element={<AdminPlaceholder />} />
         <Route path="users" element={<AdminPlaceholder />} />
         <Route path="settings" element={<AdminPlaceholder />} />
-        <Route path="groupes" element={<AdminGroupes />} />
-<Route path="agenda" element={<AdminAgenda />} />
-<Route path="formations" element={<AdminFormations />} />
-<Route path="emails" element={<AdminEmails />} />
-<Route path="notifications" element={<AdminNotifications />} />
       </Route>
 
       {/* ========== ESPACE PUBLIC ========== */}

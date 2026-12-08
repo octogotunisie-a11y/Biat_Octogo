@@ -16,7 +16,7 @@ const app = express();
 app.use(express.json());
 app.use('/api/evaluation', require('./Routes/evaluationRoutes'));
 
-const S = 'neuro_science_secret_key_2024';
+const S = require('./config').JWT_SECRET;
 const jeton = (email, role, name) => jwt.sign({ id: 1, email, role, name }, S);
 
 // Les identités ne sont plus codées en dur : elles sont lues dans le jeu
