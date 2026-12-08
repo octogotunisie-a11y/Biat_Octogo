@@ -6,7 +6,7 @@ const jwt = require('jsonwebtoken');
 
 const router = express.Router();
 const { JWT_SECRET } = require('../config');
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const { DATA_DIR } = require('../store'); // DATA_DIR configurable (tests, déploiement)
 const FILE = path.join(DATA_DIR, 'generation_requests.json');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });

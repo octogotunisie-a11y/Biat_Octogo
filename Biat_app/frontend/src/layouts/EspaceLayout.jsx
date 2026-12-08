@@ -67,7 +67,10 @@ export default function EspaceLayout({ role }) {
             {ouvert ? <X size={22} /> : <Menu size={22} />}
           </button>
           <div style={{ fontWeight: 700, color: C.navy }}>Bonjour {user.prenom || user.name}</div>
-          <img src={user.avatar} alt="" width={36} height={36} style={{ borderRadius: '50%' }} />
+          {/* Initiales calculées localement : aucun nom n'est envoyé à un service externe d'avatars. */}
+          <div aria-hidden="true" style={{ width: 36, height: 36, borderRadius: '50%', background: C.blue, color: C.white, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8rem' }}>
+            {`${(user.prenom || user.name || '?')[0]}${(user.nom || '')[0] || ''}`.toUpperCase()}
+          </div>
         </header>
         <main style={{ padding: 24 }}>
           <Outlet />
