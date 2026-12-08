@@ -31,7 +31,9 @@ module.exports = {
     APP_URL: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
     // Activation automatique des comptes collaborateurs à l'inscription.
     // Les formateurs passent toujours par une validation administrateur.
-    AUTO_ACTIVER_COLLABORATEURS: process.env.AUTO_ACTIVER_COLLABORATEURS !== 'false',
+    // Toute inscription publique attend la validation d'un administrateur, sauf si
+    // AUTO_ACTIVER_COLLABORATEURS=true (collaborateurs d'un domaine autorisé).
+    AUTO_ACTIVER_COLLABORATEURS: process.env.AUTO_ACTIVER_COLLABORATEURS === 'true',
     // Domaines d'e-mail professionnels acceptés pour l'activation automatique
     // (ex. "biat.com.tn,octogo.tn"). Vide = aucun filtrage par domaine.
     // Phase 1 : l'IA est désactivée. Aucun appel à un fournisseur externe n'est

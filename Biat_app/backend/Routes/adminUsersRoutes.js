@@ -3,7 +3,8 @@
 const express = require('express');
 const { journaliser, audit } = require('../security/audit');
 const { hacher, controlerPolitique } = require('../security/password');
-const { ROLES, STATUTS, ROLES_VALIDES, STATUTS_VALIDES } = require('../security/roles');
+const { ROLES, STATUTS, ROLES_VALIDES, STATUTS_VALIDES, ROLES_INSCRIPTION, LIBELLES_STATUT, MATRICE_ACCES, MESSAGES_STATUT } = require('../security/roles');
+const { notifierUtilisateur } = require('../services/notifications');
 const { envoyer, smtpConfigure } = require('../services/mailer');
 const { APP_URL } = require('../config');
 const C = require('../services/comptes');
@@ -34,8 +35,11 @@ router.get('/users', (req, res) => {
         total: liste.length,
         compteurs: {
             total: tous.length,
+            actifs: compte((u) => (u.status || STATUTS.ACTIF) === STATUTS.ACTIF),
             enAttente: compte((u) => u.status === STATUTS.EN_ATTENTE),
             suspendus: compte((u) => u.status === STATUTS.SUSPENDU),
+            refuses: compte((u) => u.status === STATUTS.REFUSE),
+            archives: compte((u) => u.status === STATUTS.ARCHIVE),
             parRole: Object.fromEntries(ROLES_VALIDES.map((r) => [r, compte((u) => u.role === r)])),
         },
         departements: [...new Set(tous.map((u) => u.profil && u.profil.departement).filter(Boolean))].sort(),
@@ -135,7 +139,78 @@ router.patch('/users/:id/status', (req, res) => {
         ...(status === STATUTS.ACTIF && x.status === STATUTS.EN_ATTENTE ? { valideLe: new Date().toISOString(), validePar: req.user.id } : {}),
     }));
     journaliser(req, 'compte.statut_modifie', { cible: u.id, details: { ancien: u.status || STATUTS.ACTIF, nouveau: status } });
+    if ((u.status || STATUTS.ACTIF) !== status) {
+        notifierUtilisateur(u.id, 'Statut de votre compte', `Votre compte est désormais : ${LIBELLES_STATUT[status] || status}.`, { type: status === STATUTS.ACTIF ? 'success' : 'warning' });
+    }
     res.json({ success: true, user: C.presenter(maj), message: 'Statut mis à jour.' });
+});
+
+// ---------------------------------------------------------------------------
+// Demandes d'accès (inscriptions publiques en attente)
+// Le rôle attribué est décidé ici, par le serveur : uniquement collaborateur ou
+// formateur (jamais administrateur), par défaut le rôle demandé.
+// ---------------------------------------------------------------------------
+router.get('/demandes', (req, res) => {
+    const statut = req.query.status || STATUTS.EN_ATTENTE;
+    const liste = C.users.all()
+        .filter((u) => u.origine === 'inscription' || u.roleDemande || u.status === STATUTS.EN_ATTENTE || u.status === STATUTS.REFUSE)
+        .filter((u) => statut === 'toutes' || (u.status || STATUTS.ACTIF) === statut)
+        .map((u) => ({ ...C.presenter(u), roleDemande: u.roleDemande || u.role, motifRefus: u.motifRefus || null, valideLe: u.valideLe || null, refuseLe: u.refuseLe || null }))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    res.json({ success: true, demandes: liste, total: liste.length });
+});
+
+router.post('/demandes/:id/approuver', (req, res) => {
+    const u = C.users.findById(req.params.id);
+    if (!u) return res.status(404).json({ success: false, message: 'Demande introuvable.' });
+    if (![STATUTS.EN_ATTENTE, STATUTS.REFUSE].includes(u.status)) {
+        return res.status(409).json({ success: false, message: 'Cette demande n\'est pas en attente.' });
+    }
+    const role = (req.body && req.body.role) || u.roleDemande || u.role;
+    if (!ROLES_INSCRIPTION.includes(role)) {
+        return res.status(400).json({ success: false, message: 'Rôle attribuable : collaborateur ou formateur uniquement.' });
+    }
+    const maj = C.users.update(u.id, (x) => ({
+        role, status: STATUTS.ACTIF, valideLe: new Date().toISOString(), validePar: req.user.id,
+        motifRefus: null, tokenVersion: (x.tokenVersion || 0) + 1,
+    }));
+    journaliser(req, 'compte.demande_approuvee', { cible: u.id, details: { roleDemande: u.roleDemande || u.role, roleAttribue: role } });
+    notifierUtilisateur(u.id, 'Accès approuvé', `Votre demande d'accès a été approuvée. Vous pouvez vous connecter en tant que ${role === ROLES.FORMATEUR ? 'Formateur' : 'Collaborateur'}.`, { type: 'success' });
+    res.json({ success: true, user: C.presenter(maj), message: 'Demande approuvée : le compte est actif.' });
+});
+
+router.post('/demandes/:id/refuser', (req, res) => {
+    const u = C.users.findById(req.params.id);
+    if (!u) return res.status(404).json({ success: false, message: 'Demande introuvable.' });
+    if (u.status !== STATUTS.EN_ATTENTE) return res.status(409).json({ success: false, message: 'Cette demande n\'est pas en attente.' });
+    const motif = String((req.body && req.body.motif) || '').trim().slice(0, 500) || null;
+    const maj = C.users.update(u.id, (x) => ({
+        status: STATUTS.REFUSE, refuseLe: new Date().toISOString(), refusePar: req.user.id, motifRefus: motif,
+        tokenVersion: (x.tokenVersion || 0) + 1,
+    }));
+    journaliser(req, 'compte.demande_refusee', { cible: u.id, details: { motif } });
+    notifierUtilisateur(u.id, 'Demande d\'accès refusée', MESSAGES_STATUT.refuse + (motif ? ` Motif : ${motif}` : ''), { type: 'warning' });
+    res.json({ success: true, user: C.presenter(maj), message: 'Demande refusée.' });
+});
+
+// Paramètres et permissions : rôles, matrice d'accès appliquée par le serveur
+// et répartition des comptes par statut (lecture seule).
+router.get('/permissions', (req, res) => {
+    const tous = C.users.all();
+    const parStatut = Object.fromEntries(STATUTS_VALIDES.map((s) => [s, tous.filter((u) => (u.status || STATUTS.ACTIF) === s).length]));
+    const parRole = Object.fromEntries(ROLES_VALIDES.map((r) => [r, tous.filter((u) => u.role === r).length]));
+    res.json({
+        success: true,
+        roles: [
+            { code: 'admin', libelle: 'Administrateur', attribution: 'Par un administrateur uniquement (jamais par inscription)' },
+            { code: 'formateur', libelle: 'Formateur', attribution: 'Inscription puis validation par un administrateur' },
+            { code: 'collaborateur', libelle: 'Collaborateur', attribution: 'Inscription puis validation par un administrateur' },
+            { code: 'client', libelle: 'Client (site vitrine, hérité)', attribution: 'Compte existant' },
+        ],
+        statuts: STATUTS_VALIDES.map((s) => ({ code: s, libelle: LIBELLES_STATUT[s] || s, message: MESSAGES_STATUT[s] || null })),
+        matrice: MATRICE_ACCES,
+        parStatut, parRole,
+    });
 });
 
 // POST /api/admin/users/:id/reset-password { password? }

@@ -1,3 +1,4 @@
+import { API_ROOT } from '../../config/api.js';
 // src/client/api/index.js
 // -----------------------------------------------------------------------------
 // Aiguillage unique entre le mode DÉMO (mock local) et le mode RÉEL (backend).
@@ -10,7 +11,7 @@
 
 export const USE_MOCK = String(import.meta.env.VITE_USE_MOCK ?? 'true') === 'true';
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+export const API_BASE = API_ROOT;
 
 // Enveloppe fetch : gère token, JSON, erreurs lisibles.
 export async function http(path, { method = 'GET', body, headers = {}, isForm = false } = {}) {

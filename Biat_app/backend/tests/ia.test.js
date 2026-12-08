@@ -52,7 +52,12 @@ before(async () => {
         try { await fetch(`${BASE}/test`); break; } catch { await new Promise((r) => setTimeout(r, 100)); }
     }
     jetonAdmin = (await appel('POST', '/auth/login', { email: 'admin@test.local', password: 'AdminTest123' }, null)).body.token;
-    jetonCollab = (await appel('POST', '/auth/register', { role: 'collaborateur', prenom: 'C', nom: 'D', email: 'c@test.local', password: 'Collab12345', departement: 'X', fonction: 'Y' }, null)).body.token;
+    // Inscription (en attente) puis approbation par l'administrateur, puis connexion.
+    await appel('POST', '/auth/register', { role: 'collaborateur', prenom: 'C', nom: 'D', email: 'c@test.local', password: 'Collab12345' }, null);
+    const demande = (await appel('GET', '/admin/demandes', null, jetonAdmin)).body.demandes.find((u) => u.email === 'c@test.local');
+    await appel('POST', `/admin/demandes/${demande.id}/approuver`, {}, jetonAdmin);
+    jetonCollab = (await appel('POST', '/auth/login', { email: 'c@test.local', password: 'Collab12345' }, null)).body.token;
+    assert.ok(jetonCollab);
 });
 
 after(() => { serveur && serveur.kill(); faux && faux.close(); fs.rmSync(DATA_DIR, { recursive: true, force: true }); });

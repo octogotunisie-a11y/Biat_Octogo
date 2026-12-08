@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Bell, Send, Loader2, AlertCircle, CheckCircle2, Trash2, X } from 'lucide-react'
+import { API_ROOT } from '../../config/api.js';
 
 const C = {
   navy: '#0A1F44', blue: '#1B3A6B', blueLight: '#E8EEF7',
@@ -8,7 +9,7 @@ const C = {
   success: '#10B981', danger: '#C0392B',
 }
 
-const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api`
+const API = `${API_ROOT}/api`
 const getToken = () => localStorage.getItem('token') || ''
 
 const AdminNotifications = () => {
@@ -28,10 +29,16 @@ const AdminNotifications = () => {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await fetch(`${API}/notifications`, { headers: { Authorization: `Bearer ${getToken()}` } })
-      const data = await res.json()
+      // Reçues (avec l'état lu propre à l'administrateur) + envoyées à d'autres rôles.
+      const h = { headers: { Authorization: `Bearer ${getToken()}` } }
+      const [res, res2] = await Promise.all([fetch(`${API}/notifications`, h), fetch(`${API}/notifications/envoyees`, h)])
+      const data = await res.json(); const data2 = await res2.json()
       if (!res.ok) throw new Error(data.message)
-      setList(data.notifications || [])
+      if (!res2.ok) throw new Error(data2.message)
+      const recues = data.notifications || []
+      const ids = new Set(recues.map((n) => String(n.id)))
+      const envoyees = (data2.notifications || []).filter((n) => !ids.has(String(n.id))).map((n) => ({ ...n, read: true, envoyee: true }))
+      setList([...recues, ...envoyees].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)))
     } catch (err) { setError(err.message) } finally { setLoading(false) }
   }, [])
 
@@ -131,10 +138,10 @@ const AdminNotifications = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     {!n.read && <span style={{ width: 6, height: 6, borderRadius: '50%', background: C.orange }} />}
                     <h3 style={{ fontSize: '0.92rem', fontWeight: 700, color: C.navy }}>{n.titre}</h3>
-                    <span style={{ padding: '2px 8px', borderRadius: 999, background: C.blueLight, color: C.blue, fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase' }}>{n.targetRole}</span>
+                    <span style={{ padding: '2px 8px', borderRadius: 999, background: C.blueLight, color: C.blue, fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase' }}>{n.destinataireId || n.targetUserId ? 'personnelle' : ({ all: 'tous', collaborateur: 'collaborateurs', formateur: 'formateurs', admin: 'administrateurs' }[n.cibleRole || n.targetRole] || n.cibleRole || n.targetRole || '—')}</span>
                   </div>
                   <p style={{ fontSize: '0.85rem', color: C.muted, marginBottom: 4 }}>{n.message}</p>
-                  <p style={{ fontSize: '0.72rem', color: C.muted }}>Par {n.createdBy} · {new Date(n.createdAt).toLocaleDateString('fr-FR')}</p>
+                  <p style={{ fontSize: '0.72rem', color: C.muted }}>{n.envoyee ? 'Envoyée' : 'Reçue'}{n.createdBy ? ` · par ${n.createdBy}` : ''} · {new Date(n.createdAt).toLocaleDateString('fr-FR')}</p>
                 </div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {!n.read && <button onClick={() => markRead(n.id)} title="Marquer lu" style={iconBtn(C.success)}><CheckCircle2 size={14} /></button>}
@@ -165,9 +172,10 @@ const AdminNotifications = () => {
               <div>
                 <label style={labelStyle}>Destinataire</label>
                 <select value={form.targetRole} onChange={(e) => setForm({ ...form, targetRole: e.target.value })} style={inputStyle}>
-                  <option value="all">Tous</option>
-                  <option value="client">Clients uniquement</option>
-                  <option value="admin">Admins uniquement</option>
+                  <option value="all">Tous les utilisateurs</option>
+                  <option value="collaborateur">Collaborateurs</option>
+                  <option value="formateur">Formateurs</option>
+                  <option value="admin">Administrateurs</option>
                 </select>
               </div>
               <div>

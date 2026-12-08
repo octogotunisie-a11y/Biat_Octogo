@@ -5,6 +5,7 @@ const { authenticate, signerJeton } = require('../middleware/auth');
 const { verifier, hacher, controlerPolitique } = require('../security/password');
 const { journaliser } = require('../security/audit');
 const { ROLES, STATUTS, ROLES_INSCRIPTION, ACCUEIL_PAR_ROLE, MESSAGES_STATUT } = require('../security/roles');
+const { notifierAdmins } = require('../services/notifications');
 const { envoyer, smtpConfigure } = require('../services/mailer');
 const { APP_URL, IS_PROD } = require('../config');
 const C = require('../services/comptes');
@@ -51,7 +52,7 @@ router.post('/auth/register', (req, res) => {
     if (!ROLES_INSCRIPTION.includes(role)) {
         return res.status(400).json({ success: false, message: 'Choisissez un compte Collaborateur ou Formateur.' });
     }
-    const erreurs = C.validerSaisie(role, b);
+    const erreurs = C.validerSaisie(role, b, { inscription: true });
     if (erreurs.length) return res.status(400).json({ success: false, message: erreurs[0], erreurs });
 
     const email = C.normaliserEmail(b.email);
@@ -59,14 +60,19 @@ router.post('/auth/register', (req, res) => {
         return res.status(409).json({ success: false, message: 'Un compte existe déjà avec cette adresse e-mail.' });
     }
     const statut = C.statutInscription(role, email);
-    const user = C.creerCompte(role, b, statut);
+    // Le rôle demandé est conservé comme demande ; le rôle définitif est confirmé
+    // par l'administrateur à l'approbation (jamais « admin »).
+    const user = C.users.update(C.creerCompte(role, b, statut).id, { origine: 'inscription', roleDemande: role });
     journaliser(req, 'compte.inscription', { acteur: user, cible: user.id, details: { role, statut } });
     noterActivite(user.id, 'register', { name: user.name, email: user.email, role });
+    if (statut !== STATUTS.ACTIF) {
+        notifierAdmins('Nouvelle demande d\'accès', `${user.name} (${user.email}) demande un compte ${role === ROLES.FORMATEUR ? 'Formateur' : 'Collaborateur'}.`, { type: 'demande_acces', lien: '/admin/demandes' });
+    }
 
     if (statut !== STATUTS.ACTIF) {
         return res.status(201).json({
-            success: true, enAttente: true,
-            message: 'Compte créé. Il sera utilisable après validation par un administrateur.',
+            success: true, enAttente: true, statut,
+            message: 'Votre demande d\'accès est enregistrée. Votre compte sera utilisable dès qu\'un administrateur BIAT l\'aura approuvé.',
         });
     }
     const actif = C.users.update(user.id, { lastLogin: new Date().toISOString(), loginCount: 1 });
@@ -80,17 +86,24 @@ router.post('/auth/register', (req, res) => {
 router.post('/auth/login', (req, res) => {
     const email = C.normaliserEmail((req.body || {}).email);
     const password = (req.body || {}).password;
-    if (!email || !password) return res.status(400).json({ success: false, message: 'E-mail et mot de passe requis.' });
+    if (!email || !password) return res.status(400).json({ success: false, code: 'CHAMPS_MANQUANTS', message: 'Saisissez votre adresse e-mail et votre mot de passe.' });
 
     const cle = cleTentative(req, email);
     if (bloque(cle)) {
-        return res.status(429).json({ success: false, message: 'Trop de tentatives. Réessayez dans 15 minutes.' });
+        return res.status(429).json({ success: false, code: 'TROP_DE_TENTATIVES', message: 'Trop de tentatives. Réessayez dans 15 minutes.' });
     }
     const user = C.users.findOne((u) => String(u.email || '').trim().toLowerCase() === email);
-    if (!user || !verifier(password, user.password)) {
+    // Messages distincts demandés par la direction de projet : compte inexistant /
+    // mot de passe incorrect. Les tentatives restent limitées (5 / 15 min).
+    if (!user) {
         noterEchec(cle);
-        journaliser(req, 'connexion.echec', { cible: user ? user.id : null, details: { email } });
-        return res.status(401).json({ success: false, message: 'Identifiants incorrects.' });
+        journaliser(req, 'connexion.echec', { details: { email, motif: 'compte_inexistant' } });
+        return res.status(401).json({ success: false, code: 'COMPTE_INEXISTANT', message: 'Aucun compte ne correspond à cette adresse e-mail. Vérifiez-la ou créez une demande d\'accès.' });
+    }
+    if (!verifier(password, user.password)) {
+        noterEchec(cle);
+        journaliser(req, 'connexion.echec', { cible: user.id, details: { email, motif: 'mot_de_passe' } });
+        return res.status(401).json({ success: false, code: 'IDENTIFIANTS_INCORRECTS', message: 'Mot de passe incorrect.' });
     }
     echecs.delete(cle);
     const statut = user.status || STATUTS.ACTIF;

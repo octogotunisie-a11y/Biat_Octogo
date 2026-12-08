@@ -8,6 +8,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Generateur } from '../workflow/useWorkflow';
 import { seedDemo } from '../workflow/seedDemo';
+import { API_ROOT } from '../config/api.js';
 
 const T = {
   primary: '#1E3A8A', primaryLight: '#2563EB', primarySoft: '#EFF6FF', primaryDark: '#172554',
@@ -25,7 +26,7 @@ const T = {
   shadowLg: '0 12px 28px -8px rgb(15 23 42 / 0.12)'
 };
 
-const API = import.meta.env.VITE_API_BASE_URL || '';
+const API = API_ROOT;
 
 // =============================================================================
 // COMPOSANT PRINCIPAL

@@ -56,6 +56,21 @@ const labelStyle = {
   marginBottom: 6,
 }
 
+// Titre affiché au-dessus du message renvoyé par le serveur, selon le cas.
+const TITRES_ERREUR = {
+  COMPTE_INEXISTANT: 'Compte inexistant',
+  IDENTIFIANTS_INCORRECTS: 'Identifiants incorrects',
+  COMPTE_EN_ATTENTE: "Compte en attente d'approbation",
+  COMPTE_REFUSE: 'Demande non approuvée',
+  COMPTE_SUSPENDU: 'Compte désactivé',
+  COMPTE_ARCHIVE: 'Compte désactivé',
+  TROP_DE_TENTATIVES: 'Trop de tentatives',
+  CHAMPS_MANQUANTS: 'Champs obligatoires',
+  SERVEUR_INJOIGNABLE: 'Serveur injoignable',
+  ERREUR_SERVEUR: 'Erreur serveur',
+  ROUTE_INTROUVABLE: 'Service introuvable',
+}
+
 const Login = () => {
   const { login, isAuthenticated, user } = useAuth()
   const navigate = useNavigate()
@@ -66,6 +81,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [codeErreur, setCodeErreur] = useState('')
 
   const params = new URLSearchParams(location.search)
   const redirectMessage = params.get('message')
@@ -80,13 +96,23 @@ const Login = () => {
   const submit = async (e) => {
     e.preventDefault()
     setError('')
+    setCodeErreur('')
+    if (!email.trim() || !password) {
+      setCodeErreur('CHAMPS_MANQUANTS')
+      setError('Saisissez votre adresse e-mail et votre mot de passe.')
+      return
+    }
     setLoading(true)
     try {
       const result = await login(email.trim(), password)
       if (result.success) {
-        navigate(accueilPour(result.user.role), { replace: true })
+        // Retour à la page demandée avant la connexion, si elle appartient à l'espace du rôle.
+        const demande = location.state && location.state.from
+        const espace = accueilPour(result.user.role).replace(/\/dashboard$/, '')
+        navigate(demande && demande.startsWith(espace) ? demande : accueilPour(result.user.role), { replace: true })
       } else {
-        setError(result.message || 'Email ou mot de passe incorrect')
+        setCodeErreur(result.code || '')
+        setError(result.message)
       }
     } catch (err) {
       setError(err.message || 'Erreur de connexion au serveur')
@@ -226,7 +252,7 @@ const Login = () => {
               letterSpacing: '0.18em', textTransform: 'uppercase',
               color: C.orange, marginBottom: 4,
             }}>
-              Espace administrateur
+              BIAT Skills Academy
             </p>
             <h2 style={{
               fontSize: '1.6rem', fontWeight: 800,
@@ -235,7 +261,7 @@ const Login = () => {
               Connexion
             </h2>
             <p style={{ fontSize: '0.88rem', color: C.muted, marginBottom: '1.5rem' }}>
-              Identifiez-vous pour accéder au back-office BIAT Formation.
+              Identifiez-vous pour accéder à votre espace : administrateur, formateur ou collaborateur.
             </p>
 
             {redirectMessage && (
@@ -258,7 +284,12 @@ const Login = () => {
                 border: `1px solid ${C.danger}30`,
                 fontSize: '0.82rem', marginBottom: 16,
               }}>
-                <AlertCircle size={15} /> {error}
+                <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                <div role="alert">
+                  {TITRES_ERREUR[codeErreur] && <strong style={{ display: 'block' }}>{TITRES_ERREUR[codeErreur]}</strong>}
+                  {error}
+                  {codeErreur === 'COMPTE_INEXISTANT' && <> <Link to="/signup" style={{ color: C.danger, fontWeight: 700 }}>Demander un accès</Link></>}
+                </div>
               </div>
             )}
 
@@ -347,7 +378,7 @@ const Login = () => {
             </form>
 
             <div style={{ marginTop: '1rem', textAlign: 'right' }}>
-              <Link to="/mot-de-passe-oublie" style={{ fontSize: '0.82rem', color: C.blue, fontWeight: 600, textDecoration: 'none' }}>
+              <Link to="/forgot-password" style={{ fontSize: '0.82rem', color: C.blue, fontWeight: 600, textDecoration: 'none' }}>
                 Mot de passe oublié ?
               </Link>
             </div>
@@ -357,8 +388,8 @@ const Login = () => {
               fontSize: '0.82rem', color: C.muted,
             }}>
               Pas encore de compte ?{' '}
-              <Link to="/register" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>
-                Créer un compte
+              <Link to="/signup" style={{ color: C.blue, fontWeight: 600, textDecoration: 'none' }}>
+                Demander un accès
               </Link>
             </div>
           </div>

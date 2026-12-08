@@ -33,7 +33,7 @@ export default function AdminSuiviPedagogique() {
 }
 
 // Liste des formations suivies (admin) ou des formations du formateur.
-export function ListeSuivi({ titreVide = 'Aucune formation publiée.' }) {
+export function ListeSuivi({ titreVide = 'Aucune formation publiée.', ongletInitial, libelleOuvrir = 'Ouvrir le suivi' }) {
   const [liste, setListe] = useState(null)
   const [ouverte, setOuverte] = useState(null)
   const [erreur, setErreur] = useState('')
@@ -41,7 +41,7 @@ export function ListeSuivi({ titreVide = 'Aucune formation publiée.' }) {
   if (ouverte) return (
     <div style={{ display: 'grid', gap: 10 }}>
       <div><Bouton variante="lien" onClick={() => setOuverte(null)}><ArrowLeft size={15} /> Toutes les formations</Bouton></div>
-      <SuiviFormation formationId={ouverte} />
+      <SuiviFormation formationId={ouverte} ongletInitial={ongletInitial} />
     </div>
   )
   if (erreur) return <Alerte>{erreur}</Alerte>
@@ -54,7 +54,7 @@ export function ListeSuivi({ titreVide = 'Aucune formation publiée.' }) {
         ['participants', 'Participants'],
         ['prochaineSession', 'Prochaine session', (s) => (s ? `${dateFr(s.date)} · ${s.heureDebut}` : '—')],
         ['aSaisir', 'Présences à saisir', (n) => (n ? <strong style={{ color: '#B45309' }}>{n} session(s)</strong> : 'À jour')],
-        ['id', '', (id) => <Bouton variante="secondaire" onClick={() => setOuverte(id)} style={{ padding: '6px 10px' }}>Ouvrir le suivi</Bouton>],
+        ['id', '', (id) => <Bouton variante="secondaire" onClick={() => setOuverte(id)} style={{ padding: '6px 10px' }}>{libelleOuvrir}</Bouton>],
       ]} />
     </Carte>
   )

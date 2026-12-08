@@ -274,7 +274,7 @@ const Navbar = () => {
                     onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = COLORS.blue }}>
                     Se connecter
                   </NavLink>
-                  <NavLink to="/register" style={S.btnSolid}
+                  <NavLink to="/signup" style={S.btnSolid}
                     onMouseEnter={(e) => { e.currentTarget.style.background = COLORS.orange }}
                     onMouseLeave={(e) => { e.currentTarget.style.background = COLORS.blue }}>
                     Inscription
@@ -327,7 +327,7 @@ const Navbar = () => {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <NavLink to="/login" style={{ ...S.btnOutline, textAlign: 'center' }} onClick={closeMenu}>Se connecter</NavLink>
-                  <NavLink to="/register" style={{ ...S.btnSolid, textAlign: 'center', background: COLORS.orange }} onClick={closeMenu}>Inscription</NavLink>
+                  <NavLink to="/signup" style={{ ...S.btnSolid, textAlign: 'center', background: COLORS.orange }} onClick={closeMenu}>Inscription</NavLink>
                 </div>
               )}
             </div>

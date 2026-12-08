@@ -11,8 +11,9 @@
 // Les entreprises sont dérivées du champ `company` des utilisateurs.
 // -----------------------------------------------------------------------------
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { API_ROOT } from '../config/api.js';
 
-const API = import.meta.env.VITE_API_BASE_URL || '';
+const API = API_ROOT;
 
 async function fetchJson(path) {
   const token = localStorage.getItem('token');

@@ -1,7 +1,7 @@
 // Administration — gestion des utilisateurs (comptes, rôles, statuts, historique).
 // API : /api/admin/users (voir backend/Routes/adminUsersRoutes.js).
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Search, UserPlus, Pencil, KeyRound, Archive, History, CheckCircle2, Ban, RotateCcw } from 'lucide-react'
+import { Search, UserPlus, Pencil, KeyRound, Archive, History, CheckCircle2, Ban, RotateCcw, XCircle } from 'lucide-react'
 import { get, post, put, patch, del } from '../../services/apiClient.js'
 import { useAuth } from '../../AuthContext.jsx'
 import { ROLES, STATUTS, controlerMotDePasse } from '../../config/roles.js'
@@ -100,12 +100,13 @@ function FormulaireCompte({ initial, creation, onEnregistre, onAnnuler }) {
   )
 }
 
-export default function AdminUtilisateurs() {
+// roleFixe : limite la page à un rôle (Gestion des collaborateurs / des formateurs).
+export default function AdminUtilisateurs({ roleFixe = '', titre = 'Gestion des comptes', sousTitre = 'Comptes, rôles, statuts et historique d\'activité.' }) {
   const { user: moi } = useAuth()
   const [donnees, setDonnees] = useState(null)
   const [erreur, setErreur] = useState('')
   const [succes, setSucces] = useState('')
-  const [filtres, setFiltres] = useState({ q: '', role: '', status: '', departement: '' })
+  const [filtres, setFiltres] = useState(() => ({ q: new URLSearchParams(window.location.search).get('q') || '', role: roleFixe, status: new URLSearchParams(window.location.search).get('status') || '', departement: '' }))
   const [edition, setEdition] = useState(null) // { creation, initial }
   const [confirm, setConfirm] = useState(null) // { titre, message, libelle, danger, action }
   const [enCours, setEnCours] = useState(false)
@@ -185,8 +186,9 @@ export default function AdminUtilisateurs() {
   const compteurs = donnees?.compteurs
   const cartes = useMemo(() => compteurs ? [
     ['Comptes', compteurs.total], ['Collaborateurs', compteurs.parRole.collaborateur], ['Formateurs', compteurs.parRole.formateur],
-    ['Administrateurs', compteurs.parRole.admin], ['En attente', compteurs.enAttente], ['Suspendus', compteurs.suspendus],
-  ] : [], [compteurs])
+    ['Administrateurs', compteurs.parRole.admin], ['Actifs', compteurs.actifs], ['En attente', compteurs.enAttente],
+    ['Désactivés', compteurs.suspendus], ['Refusés', compteurs.refuses],
+  ].filter(([, v]) => v !== undefined) : [], [compteurs])
 
   const th = { textAlign: 'left', padding: '10px 12px', fontSize: '0.74rem', color: C.muted, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: `1px solid ${C.border}` }
   const td = { padding: '10px 12px', borderBottom: `1px solid ${C.border}`, fontSize: '0.86rem', color: C.text, verticalAlign: 'middle' }
@@ -196,10 +198,10 @@ export default function AdminUtilisateurs() {
     <div style={{ padding: 24, display: 'grid', gap: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy, margin: 0 }}>Utilisateurs</h1>
-          <p style={{ color: C.muted, margin: '4px 0 0' }}>Comptes, rôles, statuts et historique d'activité.</p>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: C.navy, margin: 0 }}>{titre}</h1>
+          <p style={{ color: C.muted, margin: '4px 0 0' }}>{sousTitre}</p>
         </div>
-        <Bouton onClick={() => setEdition({ creation: true, initial: { ...VIDE } })}><UserPlus size={16} /> Ajouter un compte</Bouton>
+        <Bouton onClick={() => setEdition({ creation: true, initial: { ...VIDE, role: roleFixe || VIDE.role } })}><UserPlus size={16} /> Ajouter un compte</Bouton>
       </div>
 
       <Alerte>{erreur}</Alerte>
@@ -223,7 +225,7 @@ export default function AdminUtilisateurs() {
             <input aria-label="Rechercher" placeholder="Nom, e-mail, département, fonction…" value={filtres.q}
               onChange={(e) => setFiltres((f) => ({ ...f, q: e.target.value }))} style={{ ...champ, paddingLeft: 32 }} />
           </div>
-          <select aria-label="Filtrer par rôle" value={filtres.role} onChange={(e) => setFiltres((f) => ({ ...f, role: e.target.value }))} style={champ}>
+          <select aria-label="Filtrer par rôle" value={filtres.role} disabled={!!roleFixe} onChange={(e) => setFiltres((f) => ({ ...f, role: e.target.value }))} style={champ}>
             <option value="">Tous les rôles</option>
             {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v.libelle}</option>)}
           </select>
@@ -266,12 +268,23 @@ export default function AdminUtilisateurs() {
                       <td style={{ ...td, color: C.muted }}>{dateFr(u.lastLogin)}</td>
                       <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>
                         {u.status === 'en_attente' && (
-                          <button title="Valider le compte" aria-label="Valider le compte" style={{ ...icone, color: C.success }} onClick={() => changerStatut(u, 'actif', 'Valider', false)}><CheckCircle2 size={17} /></button>
+                          <>
+                            <button title="Approuver la demande" aria-label="Approuver la demande" style={{ ...icone, color: C.success }} onClick={() => setConfirm({
+                              titre: 'Approuver la demande', libelle: 'Approuver',
+                              message: `Activer le compte de ${u.name} (${u.email}) avec le rôle ${ROLES[u.roleDemande || u.role]?.libelle || u.role} ?`,
+                              action: () => post(`/api/admin/demandes/${u.id}/approuver`, {}),
+                            })}><CheckCircle2 size={17} /></button>
+                            <button title="Refuser la demande" aria-label="Refuser la demande" style={{ ...icone, color: C.danger }} onClick={() => setConfirm({
+                              titre: 'Refuser la demande', libelle: 'Refuser', danger: true,
+                              message: `Refuser la demande d'accès de ${u.name} (${u.email}) ? La personne en sera informée à sa prochaine tentative de connexion.`,
+                              action: () => post(`/api/admin/demandes/${u.id}/refuser`, {}),
+                            })}><XCircle size={17} /></button>
+                          </>
                         )}
                         {u.status === 'actif' && !soiMeme && (
-                          <button title="Suspendre" aria-label="Suspendre" style={{ ...icone, color: C.danger }} onClick={() => changerStatut(u, 'suspendu', 'Suspendre', true)}><Ban size={17} /></button>
+                          <button title="Désactiver" aria-label="Désactiver" style={{ ...icone, color: C.danger }} onClick={() => changerStatut(u, 'suspendu', 'Désactiver', true)}><Ban size={17} /></button>
                         )}
-                        {(u.status === 'suspendu' || u.status === 'archive') && (
+                        {(u.status === 'suspendu' || u.status === 'archive' || u.status === 'refuse') && (
                           <button title="Réactiver" aria-label="Réactiver" style={icone} onClick={() => changerStatut(u, 'actif', 'Réactiver', false)}><RotateCcw size={17} /></button>
                         )}
                         <button title="Modifier" aria-label="Modifier" style={icone} onClick={() => setEdition({

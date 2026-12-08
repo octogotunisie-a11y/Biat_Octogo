@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { get, put } from '../../services/apiClient.js'
 import { useAuth } from '../../AuthContext.jsx'
 import {
   Menu, Search, Bell, ChevronDown, User, Settings, LogOut,
@@ -22,21 +23,29 @@ const C = {
 
 // Mappe les routes aux titres de page
 const PAGE_TITLES = {
-  '/admin': 'Tableau de bord',
-  '/admin/documents': 'Documents',
+  '/admin/dashboard': 'Tableau de bord',
+  '/admin/comptes': 'Gestion des comptes',
+  '/admin/demandes': "Demandes d'inscription",
+  '/admin/collaborateurs': 'Gestion des collaborateurs',
+  '/admin/formateurs': 'Gestion des formateurs',
+  '/admin/formations': 'Gestion des formations',
+  '/admin/groupes': 'Gestion des groupes',
+  '/admin/knowledge-bank': 'Knowledge Bank',
+  '/admin/budget-roi': 'Budget et ROI',
+  '/admin/analytics': 'Analytics et Reporting',
+  '/admin/documents': 'Gestion documentaire',
+  '/admin/notifications': 'Notifications',
+  '/admin/activites': "Journal d'activité",
+  '/admin/parametres': 'Paramètres et permissions',
+  '/admin/parametres-ia': 'Paramètres IA',
   '/admin/participants': 'Participants',
-  '/admin/groupes': 'Groupes',
   '/admin/programmes': 'Programmes',
-  '/admin/generation': 'Génération de programmes',
-  '/admin/formations': 'Formations & sessions',
+  '/admin/generation': 'Génération (modèles)',
   '/admin/agenda': 'Agenda',
   '/admin/emails': 'Emails',
-  '/admin/documents-admin': 'Documents administratifs',
-  '/admin/rapports': 'Rapports & statistiques',
-  '/admin/notifications': 'Notifications',
-  '/admin/activity': "Journal d'activité",
-  '/admin/users': 'Utilisateurs & permissions',
-  '/admin/settings': 'Paramètres',
+  '/admin/devis-activite': 'Devis & activité du site',
+  '/admin/profil': 'Mon profil',
+  '/admin/octogo-ai': 'Génération IA',
 }
 
 const AdminNavbar = ({ onToggleMobile }) => {
@@ -47,14 +56,25 @@ const AdminNavbar = ({ onToggleMobile }) => {
   const [searchOpen, setSearchOpen] = useState(false)
   const [search, setSearch] = useState('')
 
-  const title = PAGE_TITLES[location.pathname] || 'Administration'
+  const title = PAGE_TITLES[location.pathname] || (location.pathname.startsWith('/admin/octogo-ai') ? 'OCTOGO AI' : 'Administration')
+  const navigate = useNavigate()
+  const [notifs, setNotifs] = useState(null)
+  const chargerNotifs = () => get('/api/notifications').then((r) => setNotifs(r.notifications)).catch(() => setNotifs([]))
+  useEffect(() => { chargerNotifs() }, [location.pathname])
+  const nonLues = (notifs || []).filter((n) => !n.read).length
+  const toutLire = () => put('/api/notifications/read-all', {}).then(chargerNotifs).catch(() => {})
+  const rechercher = (e) => {
+    e.preventDefault()
+    const q = search.trim()
+    if (q) navigate(`/admin/comptes?q=${encodeURIComponent(q)}`)
+  }
 
   useEffect(() => {
     setUserMenuOpen(false)
     setNotifOpen(false)
   }, [location.pathname])
 
-  const handleLogout = () => { logout(); window.location.href = '/' }
+  const handleLogout = () => { logout(); window.location.href = '/login' }
 
   return (
     <header style={{
@@ -105,7 +125,7 @@ const AdminNavbar = ({ onToggleMobile }) => {
         flex: 1, maxWidth: 480, position: 'relative',
         display: 'flex', justifyContent: 'center',
       }} className="admin-search-wrap">
-        <div style={{
+        <form role="search" onSubmit={rechercher} style={{
           position: 'relative', width: '100%', maxWidth: 400,
         }}>
           <Search size={16} style={{
@@ -116,7 +136,8 @@ const AdminNavbar = ({ onToggleMobile }) => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher participants, formations, documents…"
+            aria-label="Rechercher un compte"
+            placeholder="Rechercher un compte (nom, e-mail, département)…"
             style={{
               width: '100%',
               padding: '9px 14px 9px 38px',
@@ -129,7 +150,7 @@ const AdminNavbar = ({ onToggleMobile }) => {
               fontFamily: 'inherit',
             }}
           />
-        </div>
+        </form>
       </div>
 
       {/* Actions */}
@@ -155,6 +176,8 @@ const AdminNavbar = ({ onToggleMobile }) => {
           <button
             onClick={() => { setNotifOpen((v) => !v); setUserMenuOpen(false) }}
             title="Notifications"
+            aria-label={nonLues ? `Notifications (${nonLues} non lue(s))` : 'Notifications'}
+            aria-expanded={notifOpen}
             style={{
               position: 'relative',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -164,11 +187,10 @@ const AdminNavbar = ({ onToggleMobile }) => {
             }}
           >
             <Bell size={18} />
-            <span style={{
-              position: 'absolute', top: 8, right: 8,
-              width: 7, height: 7, borderRadius: '50%',
-              background: C.orange,
-            }} />
+            {nonLues > 0 && <span aria-hidden="true" style={{
+              position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, padding: '0 4px',
+              background: C.orange, color: C.white, fontSize: 10, fontWeight: 700, lineHeight: '16px', textAlign: 'center',
+            }}>{nonLues}</span>}
           </button>
 
           {notifOpen && (
@@ -186,16 +208,22 @@ const AdminNavbar = ({ onToggleMobile }) => {
                 <span style={{ fontSize: '0.85rem', fontWeight: 700, color: C.navy }}>
                   Notifications
                 </span>
-                <span style={{
-                  fontSize: '0.7rem', fontWeight: 600, color: C.orange,
-                  textDecoration: 'none', cursor: 'pointer',
+                <button onClick={toutLire} disabled={!nonLues} style={{
+                  fontSize: '0.7rem', fontWeight: 600, color: nonLues ? C.orange : C.muted, background: 'none', border: 'none',
+                  cursor: nonLues ? 'pointer' : 'default', fontFamily: 'inherit',
                 }}>
                   Tout marquer lu
-                </span>
+                </button>
               </div>
-              <div style={{ padding: '16px', textAlign: 'center', color: C.muted, fontSize: '0.85rem' }}>
-                Aucune notification
-              </div>
+              {!notifs ? null : notifs.length === 0 ? (
+                <div style={{ padding: '16px', textAlign: 'center', color: C.muted, fontSize: '0.85rem' }}>Aucune notification</div>
+              ) : notifs.slice(0, 5).map((n) => (
+                <Link key={n.id} to={n.lien || '/admin/notifications'} style={{ display: 'block', padding: '10px 16px', textDecoration: 'none', borderBottom: `1px solid ${C.gray50}`, opacity: n.read ? 0.6 : 1 }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: C.navy }}>{n.titre}</div>
+                  <div style={{ fontSize: '0.78rem', color: C.text }}>{n.message}</div>
+                </Link>
+              ))}
+              <Link to="/admin/notifications" style={{ display: 'block', padding: '10px 16px 2px', fontSize: '0.78rem', fontWeight: 600, color: C.blue, textDecoration: 'none' }}>Toutes les notifications</Link>
             </div>
           )}
         </div>
@@ -248,11 +276,11 @@ const AdminNavbar = ({ onToggleMobile }) => {
                   {user?.email || ''}
                 </div>
               </div>
-              <Link to="/admin/settings" style={menuItemStyle}>
+              <Link to="/admin/profil" style={menuItemStyle}>
                 <User size={16} /> Mon profil
               </Link>
-              <Link to="/admin/settings" style={menuItemStyle}>
-                <Settings size={16} /> Paramètres
+              <Link to="/admin/parametres" style={menuItemStyle}>
+                <Settings size={16} /> Paramètres et permissions
               </Link>
               <div style={{ height: 1, background: C.border, margin: '6px 0' }} />
               <button

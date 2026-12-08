@@ -20,11 +20,11 @@ export function useReferentiels() {
   return r
 }
 
-export default function SuiviFormation({ formationId }) {
+export default function SuiviFormation({ formationId, ongletInitial = 'participants' }) {
   const [d, setD] = useState(null)
   const [erreur, setErreur] = useState('')
   const [succes, setSucces] = useState('')
-  const [onglet, setOnglet] = useState('participants')
+  const [onglet, setOnglet] = useState(ongletInitial)
   const rf = useReferentiels()
   const charger = useCallback(() => get(`/api/pedagogie/formations/${formationId}`).then(setD).catch((e) => setErreur(e.message)), [formationId])
   useEffect(() => { charger() }, [charger])

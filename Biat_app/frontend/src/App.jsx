@@ -24,7 +24,7 @@ import GenerationProgramme from './pages/GenerationProgramme';
 import DashboardClient from './pages/DashboardClient';
 import DashboardAdmin from './pages/admin/TableauDeBordAdmin';
 import AdminDevisActivite from './pages/admin/AdminDevisActivite';
-import AdminSuiviPedagogique, { ListeSuivi } from './pages/admin/AdminSuiviPedagogique';
+import AdminSuiviPedagogique from './pages/admin/AdminSuiviPedagogique';
 import MesEvaluations from './pages/espace/MesEvaluations';
 import MesAttestations from './pages/espace/MesAttestations';
 
@@ -40,7 +40,6 @@ import AdminNotifications from './pages/admin/AdminNotifications'
 
 
 // ===== PAGES ADMIN EN PLACEHOLDER (à coder ensuite) =====
-import AdminPlaceholder from './pages/admin/AdminPlaceholder';
 import AdminUtilisateurs from './pages/admin/AdminUtilisateurs';
 import AdminJournal from './pages/admin/AdminJournal';
 import AdminParametresIA from './pages/admin/AdminParametresIA';
@@ -54,80 +53,73 @@ import EspaceLayout from './layouts/EspaceLayout';
 import AccueilEspace from './pages/espace/AccueilEspace';
 import MonProfil from './pages/espace/MonProfil';
 import { accueilPour } from './config/roles.js';
+import AdminDemandes from './pages/admin/AdminDemandes';
+import AdminBudget from './pages/admin/AdminBudget';
+import AdminParametres from './pages/admin/AdminParametres';
+import { PageIntrouvable, AccesRefuse } from './pages/Erreurs';
+import { MesFormationsCollaborateur, MonParcours, MesCompetences } from './pages/espace/PagesCollaborateur';
+import { MesFormationsFormateur, MesGroupes, MesParticipants, Exercices, EvaluationsFormateur } from './pages/espace/PagesFormateur';
 
 /* ============================================================
    GARDES DE ROUTES
    ============================================================ */
 
+// Mémorise la page demandée pour y revenir après la connexion.
+const versConnexion = (location, message) => (
+  <Navigate to={`/login${message ? `?message=${encodeURIComponent(message)}` : ''}`} replace state={{ from: location.pathname + location.search }} />
+);
+
+// Connexion requise (tout rôle) : page de génération du site vitrine.
 const AuthRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return null;
-  if (!user) {
-    try {
-      sessionStorage.setItem(
-        'octogo_retour_apres_login',
-        window.location.pathname + window.location.search
-      );
-    } catch (e) { /* ignoré */ }
-    return (
-      <Navigate to="/login?message=Connectez-vous pour accéder à la génération de programme" />
-    );
-  }
+  const location = useLocation();
+  if (loading) return <LoadingScreen label="Vérification de l'authentification..." />;
+  if (!user) return versConnexion(location, 'Connectez-vous pour accéder à la génération de programme');
   return children;
 };
 
-const ClientRoute = ({ children }) => {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return <LoadingScreen label="Vérification de l'authentification..." />;
-  }
-  if (!user) return <Navigate to="/login" />;
-  if (user.role !== 'client') return <Navigate to={accueilPour(user.role)} />;
-  return children;
-};
-
-// Garde générique : seul le rôle indiqué entre ; les autres sont renvoyés vers
-// leur propre espace. Le backend refuse de toute façon les appels hors rôle.
-const RoleRoute = ({ role, children }) => {
-  const { user, loading } = useAuth();
+// ProtectedRoute + RoleGuard : il faut être connecté, avec un compte actif, et
+// avoir l'un des rôles indiqués. Sinon : page de connexion, ou « Accès refusé ».
+// Le serveur refuse de toute façon les appels hors rôle (middleware requireRole).
+const RoleGuard = ({ roles, children }) => {
+  const { user, loading, logout } = useAuth();
+  const location = useLocation();
   if (loading) return <LoadingScreen label="Vérification des droits..." />;
-  if (!user) return <Navigate to="/login" />;
-  if (user.role !== role) return <Navigate to={accueilPour(user.role)} replace />;
-  return children;
-};
-
-const AdminRoute = ({ children }) => {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return <LoadingScreen label="Vérification des droits admin..." />;
+  if (!user) return versConnexion(location);
+  if (user.status && user.status !== 'actif') {
+    logout();
+    return <Navigate to="/login?message=Votre compte n'est pas actif." replace />;
   }
-  if (!user) return <Navigate to="/login" />;
-  if (user.role !== 'admin') return <Navigate to={accueilPour(user.role)} />;
+  if (!roles.includes(user.role)) return <AccesRefuse />;
   return children;
 };
 
+// PublicRoute : un utilisateur connecté qui ouvre /login ou /signup est renvoyé
+// vers son tableau de bord.
 const PublicRoute = ({ children }) => {
   const { user, loading } = useAuth();
-
-  if (loading) {
-    return <LoadingScreen label="Chargement..." />;
-  }
-  if (user) {
-    return <Navigate to={accueilPour(user.role)} />;
-  }
+  if (loading) return <LoadingScreen label="Chargement..." />;
+  if (user) return <Navigate to={accueilPour(user.role)} replace />;
   return children;
 };
 
 const SmartDashboardRoute = () => {
   const { user, loading } = useAuth();
+  if (loading) return <LoadingScreen label="Redirection..." />;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Navigate to={accueilPour(user.role)} replace />;
+};
 
-  if (loading) {
-    return <LoadingScreen label="Redirection..." />;
-  }
-  if (!user) return <Navigate to="/login" />;
-  return <Navigate to={accueilPour(user.role)} />;
+// Ancienne adresse → nouvelle adresse (liens et favoris existants).
+const Ancien = ({ to }) => {
+  const { search } = useLocation();
+  return <Navigate to={to + search} replace />;
+};
+
+// La recherche de la barre admin change ?q= : on remonte la page pour relire le filtre.
+const ComptesAvecRecherche = () => {
+  const { search } = useLocation();
+  return <AdminUtilisateurs key={search} />;
 };
 
 /* ============================================================
@@ -177,50 +169,40 @@ const PublicLayout = ({ children }) => (
    ============================================================ */
 function AppContent() {
   const { loading } = useAuth();
-  const location = useLocation();
 
   if (loading) {
     return <LoadingScreen label="Initialisation de l'application..." />;
   }
 
-  const isAdminArea = location.pathname.startsWith('/admin');
-  const isEspaceArea = /^\/(collaborateur|formateur)(\/|$)/.test(location.pathname);
-
   return (
     <Routes>
-      {/* ========== ESPACE ADMIN ========== */}
-      <Route
-        path="/admin"
-        element={
-          <AdminRoute>
-            <AdminLayout />
-          </AdminRoute>
-        }
-      >
-        {/* Dashboard principal */}
-        <Route index element={<DashboardAdmin />} />
-
-        {/* Modules fonctionnels (branchés) */}
+      {/* ========== ESPACE ADMINISTRATEUR ========== */}
+      <Route path="/admin" element={<RoleGuard roles={['admin']}><AdminLayout /></RoleGuard>}>
+        <Route index element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="dashboard" element={<DashboardAdmin />} />
+        <Route path="comptes" element={<ComptesAvecRecherche />} />
+        <Route path="demandes" element={<AdminDemandes />} />
+        <Route path="collaborateurs" element={<AdminUtilisateurs key="collaborateur" roleFixe="collaborateur" titre="Gestion des collaborateurs" sousTitre="Comptes collaborateurs : statut, profil professionnel, activation et historique." />} />
+        <Route path="formateurs" element={<AdminUtilisateurs key="formateur" roleFixe="formateur" titre="Gestion des formateurs" sousTitre="Comptes formateurs : spécialités, statut, activation et historique." />} />
+        <Route path="formations" element={<AdminFormations />} />
+        <Route path="groupes" element={<AdminGroupes />} />
+        <Route path="knowledge-bank" element={<AdminKnowledgeBank />} />
+        <Route path="budget-roi" element={<AdminBudget />} />
+        <Route path="analytics" element={<AdminSuiviPedagogique />} />
         <Route path="documents" element={<AdminDocuments />} />
+        <Route path="notifications" element={<AdminNotifications />} />
+        <Route path="activites" element={<AdminJournal />} />
+        <Route path="parametres" element={<AdminParametres />} />
+        <Route path="profil" element={<MonProfil />} />
+
+        {/* Modules existants conservés */}
         <Route path="participants" element={<AdminParticipants />} />
         <Route path="programmes" element={<AdminProgrammes />} />
         <Route path="generation" element={<GenerationProgramme />} />
-        <Route path="groupes" element={<AdminGroupes />} />
         <Route path="agenda" element={<AdminAgenda />} />
-        <Route path="formations" element={<AdminFormations />} />
-        <Route path="suivi-pedagogique" element={<AdminSuiviPedagogique />} />
-        <Route path="devis-activite" element={<AdminDevisActivite />} />
         <Route path="emails" element={<AdminEmails />} />
-        <Route path="notifications" element={<AdminNotifications />} />
-
-        {/* Modules en attente de développement */}
-        <Route path="documents-admin" element={<AdminPlaceholder />} />
-        <Route path="rapports" element={<AdminSuiviPedagogique />} />
-        <Route path="activity" element={<AdminJournal />} />
-        <Route path="users" element={<AdminUtilisateurs />} />
+        <Route path="devis-activite" element={<AdminDevisActivite />} />
         <Route path="parametres-ia" element={<AdminParametresIA />} />
-        <Route path="knowledge-bank" element={<AdminKnowledgeBank />} />
-        <Route path="settings" element={<AdminPlaceholder />} />
 
         {/* OCTOGO AI (phase 1 : IA non activée, interfaces prêtes) */}
         <Route path="octogo-ai" element={<OctogoAIEngine />} />
@@ -229,86 +211,77 @@ function AppContent() {
         <Route path="octogo-ai/knowledge" element={<AIKnowledgeBank />} />
         <Route path="octogo-ai/evaluation" element={<AIEvaluation />} />
         <Route path="octogo-ai/analyse" element={<AIAnalyse />} />
+
+        {/* Anciennes adresses */}
+        <Route path="users" element={<Ancien to="/admin/comptes" />} />
+        <Route path="activity" element={<Ancien to="/admin/activites" />} />
+        <Route path="settings" element={<Ancien to="/admin/parametres" />} />
+        <Route path="suivi-pedagogique" element={<Ancien to="/admin/analytics" />} />
+        <Route path="rapports" element={<Ancien to="/admin/analytics" />} />
+        <Route path="documents-admin" element={<Ancien to="/admin/documents" />} />
+
+        <Route path="*" element={<PageIntrouvable />} />
       </Route>
 
-      {/* ========== ESPACES COLLABORATEUR ET FORMATEUR ========== */}
-      {['collaborateur', 'formateur'].map((role) => (
-        <Route
-          key={role}
-          path={`/${role}`}
-          element={<RoleRoute role={role}><EspaceLayout role={role} /></RoleRoute>}
-        >
-          <Route index element={<AccueilEspace />} />
-          <Route path="profil" element={<MonProfil />} />
-          <Route path="knowledge-bank" element={<EspaceKnowledgeBank />} />
-          <Route path="assistant" element={<AssistantIA role={role} />} />
-          {role === 'collaborateur' && <Route path="parcours-ia" element={<AssistantApprentissage />} />}
-          {role === 'collaborateur' && <Route path="evaluations" element={<MesEvaluations />} />}
-          {role === 'collaborateur' && <Route path="attestations" element={<MesAttestations />} />}
-          {role === 'formateur' && <Route path="suivi" element={<SuiviFormateur />} />}
-          <Route path="*" element={<Navigate to={`/${role}`} replace />} />
-        </Route>
-      ))}
+      {/* ========== ESPACE COLLABORATEUR ========== */}
+      <Route path="/collaborateur" element={<RoleGuard roles={['collaborateur']}><EspaceLayout role="collaborateur" /></RoleGuard>}>
+        <Route index element={<Navigate to="/collaborateur/dashboard" replace />} />
+        <Route path="dashboard" element={<AccueilEspace />} />
+        <Route path="formations" element={<MesFormationsCollaborateur />} />
+        <Route path="parcours" element={<MonParcours />} />
+        <Route path="competences" element={<MesCompetences />} />
+        <Route path="evaluations" element={<MesEvaluations />} />
+        <Route path="attestations" element={<MesAttestations />} />
+        <Route path="bibliotheque" element={<EspaceKnowledgeBank />} />
+        <Route path="assistant" element={<AssistantIA role="collaborateur" />} />
+        <Route path="parcours-ia" element={<AssistantApprentissage />} />
+        <Route path="profil" element={<MonProfil />} />
+        <Route path="knowledge-bank" element={<Ancien to="/collaborateur/bibliotheque" />} />
+        <Route path="*" element={<PageIntrouvable />} />
+      </Route>
+
+      {/* ========== ESPACE FORMATEUR ========== */}
+      <Route path="/formateur" element={<RoleGuard roles={['formateur']}><EspaceLayout role="formateur" /></RoleGuard>}>
+        <Route index element={<Navigate to="/formateur/dashboard" replace />} />
+        <Route path="dashboard" element={<AccueilEspace />} />
+        <Route path="formations" element={<MesFormationsFormateur />} />
+        <Route path="groupes" element={<MesGroupes />} />
+        <Route path="participants" element={<MesParticipants />} />
+        <Route path="exercices" element={<Exercices />} />
+        <Route path="evaluations" element={<EvaluationsFormateur />} />
+        <Route path="knowledge-bank" element={<EspaceKnowledgeBank />} />
+        <Route path="assistant" element={<AssistantIA role="formateur" />} />
+        <Route path="profil" element={<MonProfil />} />
+        <Route path="suivi" element={<Ancien to="/formateur/formations" />} />
+        <Route path="*" element={<PageIntrouvable />} />
+      </Route>
 
       {/* ========== ESPACE PUBLIC ========== */}
       <Route
         path="/*"
         element={
-          isAdminArea || isEspaceArea ? null : (
-            <PublicLayout>
-              <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/services" element={<Services />} />
-                <Route path="/clients" element={<Clients />} />
-                <Route path="/bibliotheque" element={<BibliothequeSectorielle />} />
-                <Route path="/contact" element={<Contact />} />
+          <PublicLayout>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/services" element={<Services />} />
+              <Route path="/clients" element={<Clients />} />
+              <Route path="/bibliotheque" element={<BibliothequeSectorielle />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/generation-programme" element={<AuthRoute><GenerationProgramme /></AuthRoute>} />
 
-                <Route
-                  path="/generation-programme"
-                  element={
-                    <AuthRoute>
-                      <GenerationProgramme />
-                    </AuthRoute>
-                  }
-                />
+              <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+              <Route path="/signup" element={<PublicRoute><Register /></PublicRoute>} />
+              <Route path="/forgot-password" element={<PublicRoute><MotDePasseOublie /></PublicRoute>} />
+              <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
+              <Route path="/register" element={<Ancien to="/signup" />} />
+              <Route path="/mot-de-passe-oublie" element={<Ancien to="/forgot-password" />} />
 
-                <Route
-                  path="/login"
-                  element={
-                    <PublicRoute>
-                      <Login />
-                    </PublicRoute>
-                  }
-                />
-                <Route
-                  path="/register"
-                  element={
-                    <PublicRoute>
-                      <Register />
-                    </PublicRoute>
-                  }
-                />
+              <Route path="/dashboard" element={<SmartDashboardRoute />} />
+              <Route path="/dashboard-client" element={<RoleGuard roles={['client']}><DashboardClient /></RoleGuard>} />
 
-                <Route path="/mot-de-passe-oublie" element={<PublicRoute><MotDePasseOublie /></PublicRoute>} />
-                <Route path="/reinitialiser-mot-de-passe" element={<ReinitialiserMotDePasse />} />
-
-                <Route path="/dashboard" element={<SmartDashboardRoute />} />
-                <Route
-                  path="/dashboard-client"
-                  element={
-                    <ClientRoute>
-                      <DashboardClient />
-                    </ClientRoute>
-                  }
-                />
-
-                {/* Ancienne route admin → redirige vers /admin */}
-                <Route path="/admin/dashboard" element={<Navigate to="/admin" replace />} />
-
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </PublicLayout>
-          )
+              <Route path="*" element={<PageIntrouvable />} />
+            </Routes>
+          </PublicLayout>
         }
       />
     </Routes>
@@ -325,18 +298,6 @@ function App() {
         <AppContent />
       </AuthProvider>
     </Router>
-  );
-}
-
-function SuiviFormateur() {
-  return (
-    <div style={{ display: 'grid', gap: 14, maxWidth: 1200 }}>
-      <div>
-        <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#0A1F44' }}>Suivi pédagogique</h1>
-        <p style={{ margin: '4px 0 0', color: '#5A6779', fontSize: '0.88rem' }}>Présences, évaluations, résultats, observations et compétences de vos participants.</p>
-      </div>
-      <ListeSuivi titreVide="Aucune formation publiée ne vous est affectée." />
-    </div>
   );
 }
 

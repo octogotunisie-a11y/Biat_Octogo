@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
+import { API_ROOT } from './config/api.js';
 
 const AuthContext = createContext();
 
@@ -19,7 +20,7 @@ export const useAuth = () => {
 const HOST = (window.location.hostname === 'localhost' || window.location.hostname === '::1' || window.location.hostname === '')
   ? '127.0.0.1'
   : window.location.hostname;
-const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api`;
+const API = `${API_ROOT}/api`;
 const TIMEOUT_MS = 12000;
 const log = (...a) => console.log('%c[AUTH]', 'color:#7C3AED;font-weight:bold', ...a);
 
@@ -39,7 +40,7 @@ async function apiFetch(path, options = {}) {
 function messageErreur(e) {
   if (e.name === 'AbortError') return 'Le serveur met trop de temps à répondre. Réessayez.';
   if (e.message && /Failed to fetch|NetworkError|ERR_/.test(e.message)) {
-    return 'Serveur injoignable. Vérifiez que le backend est démarré (npm run dev).';
+    return 'Serveur injoignable. Vérifiez votre connexion et que le backend est démarré (' + API + ').';
   }
   return e.message || 'Une erreur est survenue.';
 }
@@ -110,10 +111,18 @@ export const AuthProvider = ({ children }) => {
       try { data = await response.json(); } catch (e) { /* réponse non-JSON */ }
 
       if (!response.ok || !data.success) {
-        const msg = data.message || (response.status === 401 ? 'Email ou mot de passe incorrect.' : 'Erreur serveur (' + response.status + ').');
-        log('Échec connexion:', msg);
+        // Chaque cas a son code et son message, renvoyés par le serveur
+        // (COMPTE_INEXISTANT, IDENTIFIANTS_INCORRECTS, COMPTE_EN_ATTENTE,
+        // COMPTE_REFUSE, COMPTE_SUSPENDU, TROP_DE_TENTATIVES…).
+        const code = data.code || (response.status >= 500 ? 'ERREUR_SERVEUR' : response.status === 404 ? 'ROUTE_INTROUVABLE' : 'ERREUR_' + response.status);
+        const msg = data.message && code !== 'ROUTE_INTROUVABLE'
+          ? data.message
+          : code === 'ROUTE_INTROUVABLE'
+            ? 'Le service de connexion est introuvable à cette adresse (' + API + '). Vérifiez la variable VITE_API_URL du frontend.'
+            : 'Le serveur a rencontré une erreur (' + response.status + '). Réessayez dans quelques instants.';
+        log('Échec connexion:', code, msg);
         setError(msg);
-        return { success: false, message: msg };
+        return { success: false, message: msg, code, status: response.status };
       }
 
       localStorage.setItem('token', data.token);
@@ -125,7 +134,7 @@ export const AuthProvider = ({ children }) => {
       const msg = messageErreur(e);
       console.error('[AUTH] Erreur réseau login:', e.message);
       setError(msg);
-      return { success: false, message: msg };
+      return { success: false, message: msg, code: 'SERVEUR_INJOIGNABLE' };
     }
   };
 
@@ -148,6 +157,11 @@ export const AuthProvider = ({ children }) => {
       if (response.ok && data.success && data.enAttente) {
         log('Inscription enregistrée, en attente de validation:', payload.email);
         return { success: true, enAttente: true, message: data.message };
+      }
+      if (!response.ok || !data.success) {
+        const msg = data.message || (response.status >= 500 ? 'Le serveur a rencontré une erreur. Réessayez.' : 'Inscription impossible (' + response.status + ').');
+        setError(msg);
+        return { success: false, message: msg, erreurs: data.erreurs || [msg], status: response.status };
       }
 
       if (!response.ok || !data.success || !data.token) {

@@ -357,16 +357,9 @@ const Footer = () => {
             Tous droits réservés.
           </p>
           <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
-            {['Mentions légales', 'Politique de confidentialité', 'Cookies'].map((l, i) => (
-              <a
-                key={i}
-                href="#"
-                onClick={(e) => e.preventDefault()}
-                style={{ color: COLORS.muted, textDecoration: 'none', fontSize: '0.82rem', transition: 'color 0.2s ease' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = COLORS.white }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = COLORS.muted }}>
-                {l}
-              </a>
+            {/* Textes juridiques à fournir par la BIAT : affichés sans lien tant qu'ils n'existent pas (aucun lien mort). */}
+            {['Mentions légales', 'Politique de confidentialité', 'Cookies'].map((l) => (
+              <span key={l} title="Document à fournir par la BIAT" style={{ color: COLORS.muted, fontSize: '0.82rem' }}>{l}</span>
             ))}
           </div>
         </div>

@@ -3,6 +3,7 @@ import {
   Plus, Calendar as CalendarIcon, Edit3, Trash2, Loader2, AlertCircle,
   CheckCircle2, X, Clock, MapPin, Eye
 } from 'lucide-react'
+import { API_ROOT } from '../../config/api.js';
 
 const C = {
   navy: '#0A1F44', blue: '#1B3A6B', blueLight: '#E8EEF7',
@@ -11,7 +12,7 @@ const C = {
   success: '#10B981', danger: '#C0392B', gold: '#C9A227',
 }
 
-const API = `${import.meta.env.VITE_API_BASE_URL || ''}/api`
+const API = `${API_ROOT}/api`
 const getToken = () => localStorage.getItem('token') || ''
 
 const AdminAgenda = () => {
