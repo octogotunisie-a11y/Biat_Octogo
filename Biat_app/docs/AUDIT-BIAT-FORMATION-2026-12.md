@@ -418,3 +418,63 @@ Résumé ; le détail (fichiers, routes, flux, sécurité) est dans `docs/ARCHIT
 **Où intégrer l'IA** : uniquement via `backend/ai/service.js`, dans de nouvelles routes `/api/ia/*` protégées comme les autres, en branchant les écrans de `pages/ia/ModulesIA.jsx`.
 
 **Précautions** : aucune donnée réelle ni déploiement avant validation DSI ; jamais de résultat IA présenté sans mention ni validation humaine ; ne jamais versionner `.env`, données d'exécution ou fichiers déposés ; lancer `npm test` (backend) et `npm run build` (frontend) avant chaque livraison.
+
+---
+
+## 12. Audit et amélioration des interactions des sidebars
+
+**Méthode.** Chaque rubrique de chaque sidebar a été ouverte et examinée (route, page cible, données, droits). Son rôle réel a été établi à partir du code de la page et des routes backend, puis une aide rédigée sur ce rôle réel (fichier `frontend/src/config/aideRubriques.js`). Aucune rubrique décorative n'a été ajoutée. Le design BIAT (couleurs, polices, icônes) est conservé. Tests Playwright automatisés sur ordinateur (1440 px), tablette (820 px, tactile) et mobile (390 px, tactile) : **64 vérifications, 64 réussies, 0 erreur JavaScript**. Non-régression : 54 pages et 26 parcours rejoués sans nouvelle anomalie ; tests backend 92/92 ; build OK.
+
+**Mécanisme commun.** Chaque rubrique a désormais :
+- une **infobulle** (survol ou focus clavier) qui résume la rubrique en une phrase ;
+- une **icône « i »** qui ouvre une fenêtre d'aide en cinq parties : *À quoi sert cette rubrique*, *Ce que vous pouvez y faire*, *Ce que vous y trouvez*, *Comment l'utiliser*, *Accès et permissions*. La fenêtre a un bouton « Ouvrir la rubrique » (masqué si on y est déjà) et se ferme par Échap, la croix ou un clic à l'extérieur. Sur écran tactile, l'icône est visible en permanence et agrandie à 32 px ;
+- une **aide de la page ouverte** dans l'en-tête (icône « i » à côté du titre), utile sur mobile où le menu est replié.
+
+### 12.1 Dashboard Admin (28 rubriques, 6 groupes)
+
+| Sidebar / Rubrique | Problème initial | Interaction ajoutée ou correction | Comportement attendu | Test effectué | Résultat |
+|---|---|---|---|---|---|
+| Titres de groupes (Pilotage, Comptes, Formation, OCTOGO AI, Communication et suivi, Administration) | Simples titres sans action ; menu de 28 lignes à faire défiler | Groupes **repliables** (bouton, chevron, `aria-expanded`), état mémorisé dans le navigateur ; le groupe de la page ouverte reste toujours déplié ; infobulle décrivant le groupe | Un clic replie / déplie ; l'état survit à l'actualisation | Repli « Comptes », actualisation, dépli, tentative de repli de « Pilotage » sur le tableau de bord | Réussi |
+| Les 28 rubriques (Tableau de bord, Analytics et Reporting, Budget et ROI, Gestion des comptes, Demandes d'inscription, Gestion des collaborateurs, Gestion des formateurs, Gestion des formations, Gestion des groupes, Gestion des Quiz, Réponses et résultats, Knowledge Bank, Gestion documentaire, Programmes, Participants, Agenda, Génération (modèles), Génération IA (état) et ses 5 sous-rubriques IA, Notifications, Emails, Journal d'activité, Paramètres et permissions, Paramètres IA) | Lien seul, aucune explication de ce que contient la rubrique ni de qui y a accès | Infobulle + icône « i » + fenêtre d'aide (5 parties) ; les rubriques IA indiquent clairement « IA non activée — intégration prévue » | Survol : résumé ; clic « i » : aide ; « Ouvrir » : navigation | 28 infobulles, 28 icônes, aide « Budget et ROI » (5 parties), Échap, bouton Ouvrir → `/admin/budget-roi` | Réussi |
+| Bouton de réduction du menu | Icône sans libellé (illisible pour lecteur d'écran) | `aria-label` et infobulle « Réduire / Déplier le menu » | Libellé annoncé | Lecture de l'attribut | Réussi |
+| Menu réduit (icônes seules) | Icônes sans nom visible | Chaque icône porte une infobulle « Nom — résumé » et un `aria-label` | Survol d'une icône : nom de la rubrique | 0 icône sans infobulle | Réussi |
+| En-tête : titre de page | Aucune aide | Icône « i » de la page ouverte ; sur mobile, l'icône décorative du titre est masquée pour éviter le débordement | Aide disponible sur toutes les tailles | Ouverture depuis l'en-tête | Réussi |
+| Menu mobile (tiroir) | Bouton fermer sans libellé ; burger sans libellé | `aria-label` « Ouvrir le menu » / « Fermer le menu » | Accessible au clavier et lecteur d'écran | Ouverture du menu, aide au toucher, navigation vers Gestion des groupes (tablette et mobile) | Réussi |
+
+### 12.2 Dashboard Collaborateur (12 rubriques)
+
+| Sidebar / Rubrique | Problème initial | Interaction ajoutée ou correction | Comportement attendu | Test effectué | Résultat |
+|---|---|---|---|---|---|
+| Les 12 rubriques (Tableau de bord, Mes formations, Mon parcours, Mes compétences, Mes évaluations, Mes Quiz, Mes attestations, Assistant pédagogique, Apprentissage personnalisé, Bibliothèque pédagogique, Mes documents, Mon profil) | Aucune explication | Infobulle + icône « i » + fenêtre d'aide ; « Ouvrir » ferme le tiroir mobile puis navigue | Idem Admin | 12 infobulles, 12 icônes, aide « Mon parcours », Échap, Ouvrir → `/collaborateur/parcours` | Réussi |
+| Tiroir mobile | Pas de fond sombre, impossible de fermer en touchant à côté, Échap sans effet | Voile sombre cliquable + fermeture par Échap (Échap ferme d'abord une aide ouverte, puis le menu) | Le menu se ferme au toucher hors menu ou par Échap | Tablette et mobile : clic sur le voile, Échap | Réussi |
+| Avatar de l'en-tête | Pastille décorative sans action | Lien vers « Mon profil » avec infobulle | Clic → profil | Crawl de non-régression | Réussi |
+| En-tête | Aucune aide sur la page ouverte | Icône « i » de la page ouverte | Aide accessible sur mobile | Ouverture depuis l'en-tête | Réussi |
+
+### 12.3 Dashboard Formateur (12 rubriques)
+
+| Sidebar / Rubrique | Problème initial | Interaction ajoutée ou correction | Comportement attendu | Test effectué | Résultat |
+|---|---|---|---|---|---|
+| Les 12 rubriques (Tableau de bord, Mes formations, Mes groupes, Gestion des participants, Exercices et activités, Quiz et questionnaires, Évaluations, Résultats des participants, Assistant pédagogique, Knowledge Bank, Mes documents, Mon profil) | Aucune explication | Infobulle + icône « i » + fenêtre d'aide | Idem | 12 infobulles, 12 icônes, aide « Mes groupes », Ouvrir → `/formateur/groupes` | Réussi |
+| Tiroir mobile, avatar, en-tête | Mêmes défauts que l'espace Collaborateur (layout partagé) | Mêmes corrections | Idem | Tablette et mobile : voile, Échap, aide au toucher | Réussi |
+| Pages sur téléphone | Le contenu débordait à droite (page de 626 px dans un écran de 390 px) | Règle CSS globale : les grilles de page ne s'élargissent plus au-delà de l'écran | Pas de défilement horizontal | Mesure de la largeur de page à 390 px | Réussi |
+
+### 12.4 Espace Client (« APA », 14 onglets)
+
+| Sidebar / Rubrique | Problème initial | Interaction ajoutée ou correction | Comportement attendu | Test effectué | Résultat |
+|---|---|---|---|---|---|
+| Onglets actifs (Vue d'ensemble, Évaluations et KPI, Mes formations, Mes résultats, Compétences et parcours, Mes documents, Génération IA, Mon feedback, Mon profil) | Aucune explication | Infobulle + icône « i » + fenêtre d'aide ; « Ouvrir » sélectionne l'onglet | Idem | 14 infobulles, 14 icônes, aide « Évaluations et KPI », Ouvrir | Réussi |
+| Onglets verrouillés (Besoins et stratégie, Participants, Ressources pédagogiques, Budget et prestataires) et « Documents et devis » | Cadenas sans explication | Infobulle et aide indiquant « non disponible : fonction backend non développée » ; cadenas annoncé « Non disponible » | L'utilisateur comprend pourquoi l'onglet est vide | Lecture des infobulles | Réussi |
+| Icônes du menu | Chargées depuis un CDN externe (bloqué sur réseau filtré, dépendance réseau à valider DSI) | Icônes `bootstrap-icons` installées dans le projet et servies localement | Icônes affichées sans accès Internet | Police chargée, icône de 16 px rendue | Réussi |
+| Bouton de fermeture mobile | Sans libellé | `aria-label` « Fermer le menu » | Accessible | Tablette et mobile | Réussi |
+
+### 12.5 Synthèse
+
+- **Rubriques qui étaient sans interaction explicative** : toutes (28 Admin, 12 Collaborateur, 12 Formateur, 14 Client) ; les 6 titres de groupes Admin ; l'avatar de l'espace Collaborateur/Formateur.
+- **Rubriques dotées d'une icône « i »** : les 66 rubriques ci-dessus, plus l'aide de la page ouverte dans les en-têtes Admin et Espace.
+- **Rubriques dotées d'une infobulle** : les 66 rubriques, les 6 groupes Admin, les icônes du menu Admin réduit, les boutons menu / fermer / réduire, l'avatar.
+- **Menus corrigés** : groupes Admin repliables et mémorisés ; tiroir mobile Collaborateur/Formateur avec voile et Échap ; libellés d'accessibilité des boutons de menu (Admin, Espace, Client) ; débordement horizontal sur téléphone supprimé.
+- **Navigations réparées ou ajoutées** : avatar → Mon profil ; bouton « Ouvrir la rubrique » dans chaque aide ; fermeture automatique du tiroir après navigation depuis une aide.
+- **Pages ou onglets encore inaccessibles** : onglets Client « Besoins et stratégie », « Participants », « Ressources pédagogiques », « Budget et prestataires » (verrouillés) ; « Documents et devis » (l'API `/api/devis` n'existe pas) ; les écrans IA restent en mode « IA non activée ».
+- **Fonctionnalités nécessitant un développement backend** : API des besoins client, des participants et ressources côté client, budget et prestataires côté client, devis (`/api/devis`) ; activation de l'IA via `backend/ai/service.js` après validation DSI.
+
+**Fichiers modifiés pour cette partie** : `frontend/src/config/aideRubriques.js` (nouveau), `frontend/src/components/ui/AideRubrique.jsx` (nouveau), `frontend/src/components/admin/AdminSidebar.jsx`, `frontend/src/components/admin/AdminNavbar.jsx`, `frontend/src/layouts/EspaceLayout.jsx`, `frontend/src/pages/DashboardClient.jsx`, `frontend/src/styles.css`, `frontend/src/main.jsx`, `frontend/index.html`, `frontend/package.json`, `frontend/package-lock.json`, `docs/AUDIT-BIAT-FORMATION-2026-12.md`.
