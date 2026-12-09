@@ -6,6 +6,8 @@ import {
   Menu, Search, Bell, ChevronDown, User, Settings, LogOut,
   Home, ShieldCheck
 } from 'lucide-react'
+import AideRubrique from '../ui/AideRubrique.jsx'
+import { aidePour } from '../../config/aideRubriques.js'
 
 const C = {
   navy: '#0A1F44',
@@ -43,7 +45,6 @@ const PAGE_TITLES = {
   '/admin/generation': 'Génération (modèles)',
   '/admin/agenda': 'Agenda',
   '/admin/emails': 'Emails',
-  '/admin/devis-activite': 'Devis & activité du site',
   '/admin/profil': 'Mon profil',
   '/admin/octogo-ai': 'Génération IA',
 }
@@ -89,6 +90,8 @@ const AdminNavbar = ({ onToggleMobile }) => {
       {/* Toggle mobile */}
       <button
         onClick={onToggleMobile}
+        aria-label="Ouvrir le menu"
+        title="Ouvrir le menu"
         className="admin-navbar-burger"
         style={{
           display: 'none',
@@ -104,7 +107,7 @@ const AdminNavbar = ({ onToggleMobile }) => {
         display: 'flex', alignItems: 'center', gap: 10,
         flexShrink: 0,
       }}>
-        <div style={{
+        <div className="admin-page-icone" style={{
           width: 32, height: 32, borderRadius: 9,
           background: C.blueLight, color: C.blue,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -118,6 +121,9 @@ const AdminNavbar = ({ onToggleMobile }) => {
         }} className="admin-page-title">
           {title}
         </h1>
+        {/* Aide de la page ouverte : même contenu que l'icône « i » du menu,
+            accessible aussi sur mobile où le menu est replié. */}
+        <AideRubrique libelle={title} aide={aidePour(location.pathname)} sombre={false} className="aide-page" />
       </div>
 
       {/* Barre de recherche */}
@@ -300,6 +306,7 @@ const AdminNavbar = ({ onToggleMobile }) => {
         @media (max-width: 900px) {
           .admin-navbar-burger { display: flex !important; }
           .admin-page-title { display: none; }
+          .admin-page-icone { display: none !important; }
           .admin-search-wrap { display: none; }
           .admin-profile-name { display: none; }
         }

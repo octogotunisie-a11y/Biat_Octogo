@@ -141,7 +141,7 @@ const AdminNotifications = () => {
                     <span style={{ padding: '2px 8px', borderRadius: 999, background: C.blueLight, color: C.blue, fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase' }}>{n.destinataireId || n.targetUserId ? 'personnelle' : ({ all: 'tous', collaborateur: 'collaborateurs', formateur: 'formateurs', admin: 'administrateurs' }[n.cibleRole || n.targetRole] || n.cibleRole || n.targetRole || '—')}</span>
                   </div>
                   <p style={{ fontSize: '0.85rem', color: C.muted, marginBottom: 4 }}>{n.message}</p>
-                  <p style={{ fontSize: '0.72rem', color: C.muted }}>{n.envoyee ? 'Envoyée' : 'Reçue'}{n.createdBy ? ` · par ${n.createdBy}` : ''} · {new Date(n.createdAt).toLocaleDateString('fr-FR')}</p>
+                  <p style={{ fontSize: '0.72rem', color: C.muted }}>{n.envoyee ? 'Envoyée' : 'Reçue'}{n.envoyee && n.destinataireNom ? ` à ${n.destinataireNom}` : ''}{(n.auteurNom || (n.createdBy && !/^\d+$/.test(String(n.createdBy)) ? n.createdBy : null)) ? ` · par ${n.auteurNom || n.createdBy}` : ''} · {new Date(n.createdAt).toLocaleDateString('fr-FR')}</p>
                 </div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {!n.read && <button onClick={() => markRead(n.id)} title="Marquer lu" style={iconBtn(C.success)}><CheckCircle2 size={14} /></button>}

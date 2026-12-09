@@ -1,11 +1,13 @@
-import React from 'react'
-import { NavLink, Link } from 'react-router-dom'
+import React, { useState } from 'react'
+import { NavLink, Link, useLocation } from 'react-router-dom'
+import AideRubrique, { STYLE_AIDE } from '../ui/AideRubrique.jsx'
+import { aidePour, AIDE_GROUPES } from '../../config/aideRubriques.js'
 import { useAuth } from '../../AuthContext.jsx'
 import {
   LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
   GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
   Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
-  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, Receipt, UserPlus, Wallet, ListChecks
+  LogOut, X, ChevronDown, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, UserPlus, Wallet, ListChecks
 } from 'lucide-react'
 
 const C = {
@@ -72,7 +74,6 @@ const NAV_GROUPS = [
       { to: '/admin/notifications', label: 'Notifications', icon: Bell },
       { to: '/admin/emails', label: 'Emails', icon: Mail },
       { to: '/admin/activites', label: "Journal d'activité", icon: Activity },
-      { to: '/admin/devis-activite', label: 'Devis & activité du site', icon: Receipt },
     ],
   },
   {
@@ -91,7 +92,20 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
 
   const handleLogout = () => { logout(); window.location.href = '/login' }
 
-  const content = (
+  // Groupes repliables : l'état est mémorisé ; le groupe de la page ouverte
+  // reste toujours déplié pour que la rubrique active soit visible.
+  const { pathname } = useLocation()
+  const [replies, setReplies] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('admin_groupes_replies') || '[]') } catch { return [] }
+  })
+  const basculerGroupe = (label) => setReplies((liste) => {
+    const suivante = liste.includes(label) ? liste.filter((l) => l !== label) : [...liste, label]
+    try { localStorage.setItem('admin_groupes_replies', JSON.stringify(suivante)) } catch { /* ignoré */ }
+    return suivante
+  })
+  const contientActive = (group) => group.items.some(({ to, end }) => (end ? pathname === to : pathname === to || pathname.startsWith(to + '/')))
+
+  const contenu = (variante) => (
     <>
       {/* Logo */}
       <div style={{
@@ -135,6 +149,8 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
         {/* Fermer mobile */}
         <button
           onClick={() => setMobileOpen(false)}
+          aria-label="Fermer le menu"
+          title="Fermer le menu"
           style={{
             display: 'none', background: 'transparent', border: 'none',
             color: 'rgba(255,255,255,0.7)', cursor: 'pointer', padding: 4,
@@ -149,24 +165,36 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
       <nav style={{
         flex: 1, overflowY: 'auto', padding: '12px 0',
       }}>
-        {NAV_GROUPS.map((group) => (
+        {NAV_GROUPS.map((group) => {
+          const actif = contientActive(group)
+          const deplie = collapsed || actif || !replies.includes(group.label)
+          const idGroupe = `groupe-${variante}-${group.label.replace(/\W+/g, '-').toLowerCase()}`
+          return (
           <div key={group.label} style={{ marginBottom: 8 }}>
             {!collapsed && (
-              <div style={{
+              <button type="button" className="groupe-entete" onClick={() => !actif && basculerGroupe(group.label)}
+                aria-expanded={deplie} aria-controls={idGroupe}
+                title={`${AIDE_GROUPES[group.label] || group.label}${actif ? ' (contient la page ouverte)' : deplie ? ' Cliquer pour replier.' : ' Cliquer pour déplier.'}`}
+                style={{
                 fontSize: 10, fontWeight: 700,
-                color: 'rgba(255,255,255,0.4)',
+                color: 'rgba(255,255,255,0.5)',
                 textTransform: 'uppercase', letterSpacing: '0.14em',
-                padding: '10px 20px 6px',
+                padding: '10px 20px 6px', cursor: actif ? 'default' : 'pointer',
               }}>
-                {group.label}
-              </div>
+                <span>{group.label}</span>
+                <ChevronDown size={13} aria-hidden="true" style={{ transition: 'transform .15s', transform: deplie ? 'none' : 'rotate(-90deg)', opacity: actif ? 0.35 : 0.8 }} />
+              </button>
             )}
-            {group.items.map(({ to, label, icon: Icon, end }) => (
+            <div id={idGroupe} hidden={!deplie}>
+            {group.items.map(({ to, label, icon: Icon, end }) => {
+              const aide = aidePour(to)
+              return (
+              <div key={to} className="rubrique-ligne">
               <NavLink
-                key={to}
                 to={to}
                 end={end}
-                title={collapsed ? label : undefined}
+                title={collapsed ? `${label} — ${aide ? aide.court : ''}` : (aide ? aide.court : undefined)}
+                aria-label={collapsed ? label : undefined}
                 style={({ isActive }) => ({
                   display: 'flex', alignItems: 'center',
                   gap: 12,
@@ -197,10 +225,16 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
                 <Icon size={18} style={{ flexShrink: 0 }} />
                 {!collapsed && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
               </NavLink>
-            ))}
+              {!collapsed && <AideRubrique libelle={label} aide={aide} cible={to} />}
+              </div>
+              )
+            })}
+            </div>
           </div>
-        ))}
+          )
+        })}
       </nav>
+      <style>{STYLE_AIDE}</style>
 
       {/* Profil utilisateur */}
       <div style={{
@@ -259,6 +293,8 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
       {/* Bouton collapse (desktop only) */}
       <button
         onClick={() => setCollapsed((v) => !v)}
+        aria-label={collapsed ? 'Déplier le menu' : 'Réduire le menu'}
+        title={collapsed ? 'Déplier le menu' : 'Réduire le menu'}
         style={{
           position: 'absolute', top: 20, right: -14,
           width: 28, height: 28, borderRadius: '50%',
@@ -283,14 +319,14 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
           width, background: `linear-gradient(180deg, ${C.navyDark} 0%, ${C.navy} 100%)`,
           color: C.white,
           display: 'flex', flexDirection: 'column',
-          position: 'sticky', top: 0, height: '100vh',
+          top: 0, height: '100vh',
           flexShrink: 0, position: 'relative',
           transition: 'width .25s ease',
           zIndex: 100,
         }}
         className="sidebar-desktop"
       >
-        {content}
+        {contenu("bureau")}
       </aside>
 
       {/* Mobile overlay */}
@@ -319,7 +355,7 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
         }}
         className="sidebar-mobile"
       >
-        {content}
+        {contenu("mobile")}
       </aside>
 
       <style>{`

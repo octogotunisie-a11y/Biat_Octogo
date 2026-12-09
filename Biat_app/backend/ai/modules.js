@@ -26,7 +26,7 @@ const MODULES = [
     },
     {
         code: 'analytics', nom: 'AI Analytics', libelle: 'Analyse et reporting',
-        taches: ['analyse_resultats'],
+        taches: ['analyse_resultats', 'analyse_besoins', 'assistant_admin'],
         sansIA: 'Tableaux de bord et indicateurs calculés sur les données réelles.',
     },
     {

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 
 // Styles globaux
+import 'bootstrap-icons/font/bootstrap-icons.css'
 import './styles.css'
 import './styles/animations.css'
 

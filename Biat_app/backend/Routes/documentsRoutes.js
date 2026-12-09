@@ -39,7 +39,11 @@ const writeJSON = (file, data) => {
   }
 };
 
+// server.js monte déjà middleware/auth.js (jeton + compte relu en base) devant ce
+// routeur : on réutilise req.user. Le contrôle local ne sert que si le routeur est
+// monté seul (tests), et ne remplace jamais un req.user déjà vérifié.
 const authenticate = (req, res, next) => {
+  if (req.user) return next();
   try {
     const header = req.headers.authorization;
     if (!header || !header.startsWith('Bearer ')) {
@@ -51,6 +55,9 @@ const authenticate = (req, res, next) => {
     return res.status(401).json({ success: false, message: 'Token invalide' });
   }
 };
+
+// Seuls le propriétaire du document et un administrateur y ont accès.
+const peutAcceder = (user, doc) => user.role === 'admin' || doc.userId === user.id;
 
 // ================= MULTER =================
 const storage = multer.diskStorage({
@@ -129,7 +136,8 @@ router.get('/:id/download', authenticate, (req, res) => {
   try {
     const docs = readJSON(DOCS_FILE);
     const doc = docs.find(d => d.id === parseInt(req.params.id));
-    if (!doc) return res.status(404).json({ success: false, message: 'Document introuvable' });
+    // 404 plutôt que 403 : ne pas révéler l'existence d'un document d'autrui.
+    if (!doc || !peutAcceder(req.user, doc)) return res.status(404).json({ success: false, message: 'Document introuvable' });
 
     const filePath = path.join(__dirname, '..', doc.chemin);
     if (!fs.existsSync(filePath)) {
@@ -173,9 +181,9 @@ router.put('/:id/rename', authenticate, (req, res) => {
 
     const docs = readJSON(DOCS_FILE);
     const idx = docs.findIndex(d => d.id === parseInt(req.params.id));
-    if (idx === -1) return res.status(404).json({ success: false, message: 'Document introuvable' });
+    if (idx === -1 || !peutAcceder(req.user, docs[idx])) return res.status(404).json({ success: false, message: 'Document introuvable' });
 
-    docs[idx].nom = nom;
+    docs[idx].nom = String(nom).trim().slice(0, 200);
     writeJSON(DOCS_FILE, docs);
     res.json({ success: true, document: docs[idx] });
   } catch (e) {

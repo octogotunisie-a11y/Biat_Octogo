@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 
@@ -8,61 +8,73 @@ import AdminLayout from './layouts/AdminLayout';
 // Composants publics
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import Chatbot from './pages/chatbot.jsx';
 
 // Pages publiques
 import Home from './pages/Home';
-import Services from './pages/Services';
-import Clients from './pages/clients';
-import Contact from './pages/Contact';
-import BibliothequeSectorielle from './pages/BibliothequeSectorielle.jsx';
 import Login from './pages/Login';
-import Register from './pages/Register';
-import GenerationProgramme from './pages/GenerationProgramme';
 
 // Dashboards
-import DashboardClient from './pages/DashboardClient';
-import DashboardAdmin from './pages/admin/TableauDeBordAdmin';
-import AdminDevisActivite from './pages/admin/AdminDevisActivite';
-import AdminSuiviPedagogique from './pages/admin/AdminSuiviPedagogique';
-import MesEvaluations from './pages/espace/MesEvaluations';
-import MesAttestations from './pages/espace/MesAttestations';
 
 // ===== PAGES ADMIN DÉJÀ CODÉES =====
-import AdminDocuments from './pages/admin/AdminDocuments';
-import AdminParticipants from './pages/admin/AdminParticipants';
-import AdminProgrammes from './pages/admin/AdminProgrammes';
-import AdminGroupes from './pages/admin/AdminGroupes'
-import AdminAgenda from './pages/admin/AdminAgenda'
-import AdminFormations from './pages/admin/AdminFormations'
-import AdminEmails from './pages/admin/AdminEmails'
-import AdminNotifications from './pages/admin/AdminNotifications'
 
 
 // ===== PAGES ADMIN EN PLACEHOLDER (à coder ensuite) =====
-import AdminUtilisateurs from './pages/admin/AdminUtilisateurs';
-import AdminJournal from './pages/admin/AdminJournal';
-import AdminParametresIA from './pages/admin/AdminParametresIA';
-import AdminKnowledgeBank from './pages/admin/AdminKnowledgeBank';
-import EspaceKnowledgeBank from './pages/espace/EspaceKnowledgeBank';
-import AdminGenerationIA from './pages/admin/AdminGenerationIA';
-import { OctogoAIEngine, AIKnowledgeBank, AIEvaluation, AIAnalyse, AssistantIA, AssistantApprentissage } from './pages/ia/ModulesIA';
-import MotDePasseOublie from './pages/MotDePasseOublie';
-import ReinitialiserMotDePasse from './pages/ReinitialiserMotDePasse';
 import EspaceLayout from './layouts/EspaceLayout';
-import AccueilEspace from './pages/espace/AccueilEspace';
-import MonProfil from './pages/espace/MonProfil';
 import { accueilPour } from './config/roles.js';
-import AdminDemandes from './pages/admin/AdminDemandes';
-import AdminBudget from './pages/admin/AdminBudget';
-import AdminParametres from './pages/admin/AdminParametres';
 import { PageIntrouvable, AccesRefuse } from './pages/Erreurs';
-import GestionQuiz from './pages/quiz/GestionQuiz';
-import ResultatsQuiz from './pages/quiz/ResultatsQuiz';
-import MesQuiz from './pages/quiz/MesQuiz';
-import MesDocuments from './pages/documents/MesDocuments';
-import { MesFormationsCollaborateur, MonParcours, MesCompetences } from './pages/espace/PagesCollaborateur';
-import { MesFormationsFormateur, MesGroupes, MesParticipants, Exercices, EvaluationsFormateur } from './pages/espace/PagesFormateur';
+
+// Pages chargées à la demande (découpage du bundle : chaque espace ne télécharge
+// que ses écrans).
+const Services = lazy(() => import('./pages/Services'));
+const Clients = lazy(() => import('./pages/clients'));
+const Contact = lazy(() => import('./pages/Contact'));
+const BibliothequeSectorielle = lazy(() => import('./pages/BibliothequeSectorielle.jsx'));
+const Register = lazy(() => import('./pages/Register'));
+const GenerationProgramme = lazy(() => import('./pages/GenerationProgramme'));
+const DashboardClient = lazy(() => import('./pages/DashboardClient'));
+const DashboardAdmin = lazy(() => import('./pages/admin/TableauDeBordAdmin'));
+const AdminSuiviPedagogique = lazy(() => import('./pages/admin/AdminSuiviPedagogique'));
+const MesEvaluations = lazy(() => import('./pages/espace/MesEvaluations'));
+const MesAttestations = lazy(() => import('./pages/espace/MesAttestations'));
+const AdminDocuments = lazy(() => import('./pages/admin/AdminDocuments'));
+const AdminParticipants = lazy(() => import('./pages/admin/AdminParticipants'));
+const AdminProgrammes = lazy(() => import('./pages/admin/AdminProgrammes'));
+const AdminGroupes = lazy(() => import('./pages/admin/AdminGroupes'));
+const AdminAgenda = lazy(() => import('./pages/admin/AdminAgenda'));
+const AdminFormations = lazy(() => import('./pages/admin/AdminFormations'));
+const AdminEmails = lazy(() => import('./pages/admin/AdminEmails'));
+const AdminNotifications = lazy(() => import('./pages/admin/AdminNotifications'));
+const AdminUtilisateurs = lazy(() => import('./pages/admin/AdminUtilisateurs'));
+const AdminJournal = lazy(() => import('./pages/admin/AdminJournal'));
+const AdminParametresIA = lazy(() => import('./pages/admin/AdminParametresIA'));
+const AdminKnowledgeBank = lazy(() => import('./pages/admin/AdminKnowledgeBank'));
+const EspaceKnowledgeBank = lazy(() => import('./pages/espace/EspaceKnowledgeBank'));
+const AdminGenerationIA = lazy(() => import('./pages/admin/AdminGenerationIA'));
+const OctogoAIEngine = lazy(() => import('./pages/ia/ModulesIA').then((m) => ({ default: m.OctogoAIEngine })));
+const AIKnowledgeBank = lazy(() => import('./pages/ia/ModulesIA').then((m) => ({ default: m.AIKnowledgeBank })));
+const AIEvaluation = lazy(() => import('./pages/ia/ModulesIA').then((m) => ({ default: m.AIEvaluation })));
+const AIAnalyse = lazy(() => import('./pages/ia/ModulesIA').then((m) => ({ default: m.AIAnalyse })));
+const AssistantIA = lazy(() => import('./pages/ia/ModulesIA').then((m) => ({ default: m.AssistantIA })));
+const AssistantApprentissage = lazy(() => import('./pages/ia/ModulesIA').then((m) => ({ default: m.AssistantApprentissage })));
+const MotDePasseOublie = lazy(() => import('./pages/MotDePasseOublie'));
+const ReinitialiserMotDePasse = lazy(() => import('./pages/ReinitialiserMotDePasse'));
+const AccueilEspace = lazy(() => import('./pages/espace/AccueilEspace'));
+const MonProfil = lazy(() => import('./pages/espace/MonProfil'));
+const AdminDemandes = lazy(() => import('./pages/admin/AdminDemandes'));
+const AdminBudget = lazy(() => import('./pages/admin/AdminBudget'));
+const AdminParametres = lazy(() => import('./pages/admin/AdminParametres'));
+const GestionQuiz = lazy(() => import('./pages/quiz/GestionQuiz'));
+const ResultatsQuiz = lazy(() => import('./pages/quiz/ResultatsQuiz'));
+const MesQuiz = lazy(() => import('./pages/quiz/MesQuiz'));
+const MesDocuments = lazy(() => import('./pages/documents/MesDocuments'));
+const MesFormationsCollaborateur = lazy(() => import('./pages/espace/PagesCollaborateur').then((m) => ({ default: m.MesFormationsCollaborateur })));
+const MonParcours = lazy(() => import('./pages/espace/PagesCollaborateur').then((m) => ({ default: m.MonParcours })));
+const MesCompetences = lazy(() => import('./pages/espace/PagesCollaborateur').then((m) => ({ default: m.MesCompetences })));
+const MesFormationsFormateur = lazy(() => import('./pages/espace/PagesFormateur').then((m) => ({ default: m.MesFormationsFormateur })));
+const MesGroupes = lazy(() => import('./pages/espace/PagesFormateur').then((m) => ({ default: m.MesGroupes })));
+const MesParticipants = lazy(() => import('./pages/espace/PagesFormateur').then((m) => ({ default: m.MesParticipants })));
+const Exercices = lazy(() => import('./pages/espace/PagesFormateur').then((m) => ({ default: m.Exercices })));
+const EvaluationsFormateur = lazy(() => import('./pages/espace/PagesFormateur').then((m) => ({ default: m.EvaluationsFormateur })));
 
 /* ============================================================
    GARDES DE ROUTES
@@ -163,7 +175,6 @@ const PublicLayout = ({ children }) => (
     }}>
       {children}
     </main>
-    <Chatbot />
     <Footer />
   </div>
 );
@@ -179,6 +190,7 @@ function AppContent() {
   }
 
   return (
+    <Suspense fallback={<LoadingScreen label="Chargement de la page..." />}>
     <Routes>
       {/* ========== ESPACE ADMINISTRATEUR ========== */}
       <Route path="/admin" element={<RoleGuard roles={['admin']}><AdminLayout /></RoleGuard>}>
@@ -208,7 +220,6 @@ function AppContent() {
         <Route path="generation" element={<GenerationProgramme />} />
         <Route path="agenda" element={<AdminAgenda />} />
         <Route path="emails" element={<AdminEmails />} />
-        <Route path="devis-activite" element={<AdminDevisActivite />} />
         <Route path="parametres-ia" element={<AdminParametresIA />} />
 
         {/* OCTOGO AI (phase 1 : IA non activée, interfaces prêtes) */}
@@ -226,6 +237,9 @@ function AppContent() {
         <Route path="suivi-pedagogique" element={<Ancien to="/admin/analytics" />} />
         <Route path="rapports" element={<Ancien to="/admin/analytics" />} />
         <Route path="documents-admin" element={<Ancien to="/admin/documents" />} />
+        {/* Ancien écran « Devis & activité du site » (OCTOGO) : aucune API /api/devis ;
+            l'activité est consultable dans le journal. */}
+        <Route path="devis-activite" element={<Ancien to="/admin/activites" />} />
 
         <Route path="*" element={<PageIntrouvable />} />
       </Route>
@@ -297,6 +311,7 @@ function AppContent() {
         }
       />
     </Routes>
+    </Suspense>
   );
 }
 

@@ -395,7 +395,6 @@ body {
   .page-title { font-size: 1.75rem; }
   .btn { width: 100%; justify-content: center; }
 }
-@import "tailwindcss";
 
 @theme inline {
   --color-navy: #0a1f44;
@@ -733,3 +732,8 @@ select.field {
     scroll-behavior: auto !important;
   }
 }
+
+/* Mobile : les pages empilent leurs blocs dans une grille à une colonne implicite.
+   Sans cette règle, la colonne prend la largeur de son contenu le plus large
+   (titres, grilles minmax(340px)) et la page déborde à droite sur téléphone. */
+main div[style*="display: grid"] { grid-auto-columns: minmax(0, 1fr); }

@@ -15,6 +15,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import EspaceClient from '../client/EspaceClient.jsx';
+import AideRubrique, { STYLE_AIDE } from '../components/ui/AideRubrique.jsx';
+import { AIDE_CLIENT } from '../config/aideRubriques.js';
 import { useWorkflow } from '../workflow/useWorkflow';
 import { API_ROOT } from '../config/api.js';
 
@@ -605,7 +607,7 @@ const Sidebar = ({ activeTab, onSelect, open, onClose, counters, user, onLogout,
         <div style={{ fontWeight: 800, color: T.ink, fontSize: 15 }}>APA</div>
         <div style={{ fontSize: 11, color: T.inkMuted }}>Assistant pédagogique</div>
       </div>
-      <button onClick={onClose} aria-label="Fermer" className="apa-close"
+      <button onClick={onClose} aria-label="Fermer le menu" title="Fermer le menu" className="apa-close"
         style={{
           marginLeft: 'auto', background: 'transparent', border: 'none',
           cursor: 'pointer', color: T.inkMuted, display: 'none'
@@ -627,11 +629,13 @@ const Sidebar = ({ activeTab, onSelect, open, onClose, counters, user, onLogout,
             const active = activeTab === it.id;
             const disabled = it.backend === 'absent';
             const count = it.counter ? counters[it.counter] : null;
+            const aide = AIDE_CLIENT[it.id];
             return (
+              <div key={it.id} className="rubrique-ligne">
               <button
-                key={it.id}
                 onClick={() => onSelect(it.id)}
                 aria-current={active ? 'page' : undefined}
+                title={aide ? aide.court : undefined}
                 style={{
                   width: '100%', display: 'flex', alignItems: 'center', gap: 12,
                   padding: '10px 12px', borderRadius: 12,
@@ -649,7 +653,7 @@ const Sidebar = ({ activeTab, onSelect, open, onClose, counters, user, onLogout,
                 <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {it.label}
                 </span>
-                {disabled && <i className="bi bi-lock" style={{ fontSize: 11, opacity: 0.6 }} />}
+                {disabled && <i className="bi bi-lock" aria-label="Non disponible" style={{ fontSize: 11, opacity: 0.6 }} />}
                 {count != null && count > 0 && (
                   <span style={{
                     background: active ? T.white : T.lineSoft,
@@ -659,6 +663,8 @@ const Sidebar = ({ activeTab, onSelect, open, onClose, counters, user, onLogout,
                   }}>{count}</span>
                 )}
               </button>
+              <AideRubrique libelle={it.label} aide={aide} sombre={false} onOuvrir={() => onSelect(it.id)} />
+              </div>
             );
           })}
         </div>
@@ -703,7 +709,10 @@ const Sidebar = ({ activeTab, onSelect, open, onClose, counters, user, onLogout,
       </button>
     </div>
 
-    <style>{`@media (max-width: 1024px) { .apa-close { display: flex !important; } }`}</style>
+    <style>{`@media (max-width: 1024px) { .apa-close { display: flex !important; } }
+      ${STYLE_AIDE}
+      .apa-sidebar .rubrique-ligne > button { flex: 1; min-width: 0; }
+      .apa-sidebar .aide-i:hover, .apa-sidebar .aide-i:focus-visible { background: #EEF2F7 !important; }`}</style>
   </aside>
 );
 

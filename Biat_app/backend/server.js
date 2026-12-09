@@ -368,6 +368,28 @@ app.use((req, res) => {
     res.status(404).json({ success: false, message: 'Route non trouvée' });
 });
 
+// ==================== ERREURS ====================
+// Toujours une réponse JSON, jamais la page HTML d'Express avec la pile d'appels
+// (elle exposait les chemins du serveur). JSON mal formé : 400 ; fichier trop
+// volumineux (multer) : 413 ; type refusé : 400 ; le reste : 500 journalisé.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+    if (err && err.type === 'entity.parse.failed') {
+        return res.status(400).json({ success: false, code: 'JSON_INVALIDE', message: 'Requête mal formée (JSON invalide).' });
+    }
+    if (err && err.type === 'entity.too.large') {
+        return res.status(413).json({ success: false, code: 'REQUETE_TROP_VOLUMINEUSE', message: 'Requête trop volumineuse.' });
+    }
+    if (err && err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({ success: false, code: 'FICHIER_TROP_VOLUMINEUX', message: 'Fichier trop volumineux.' });
+    }
+    if (err && (err.name === 'MulterError' || /type de fichier/i.test(err.message || ''))) {
+        return res.status(400).json({ success: false, code: 'FICHIER_REFUSE', message: err.message || 'Fichier refusé.' });
+    }
+    console.error('❌ Erreur non gérée :', req.method, req.originalUrl, err && err.stack ? err.stack : err);
+    res.status(err && err.status && err.status < 500 ? err.status : 500).json({ success: false, message: 'Erreur serveur.' });
+});
+
 // ==================== START ====================
 app.listen(PORT, () => {
     console.log(`\n🚀 Serveur démarré sur http://localhost:${PORT}`);
