@@ -23,7 +23,16 @@ router.get('/unread-count', (req, res) => {
 
 // Historique des envois (administrateur) : toutes les notifications émises.
 router.get('/envoyees', requireRole('admin'), (req, res) => {
-    const liste = N.notifications.all().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    // Noms lisibles : destinataire d'une notification personnelle et auteur
+    // (certains services enregistrent l'identifiant de l'auteur, d'autres son nom).
+    const nomDe = (id) => { const u = id != null ? users.findById(id) : null; return u ? (u.name || u.email) : null; };
+    const liste = N.notifications.all()
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .map((n) => ({
+            ...n,
+            destinataireNom: n.destinataireId ? (nomDe(n.destinataireId) || 'Compte supprimé') : null,
+            auteurNom: n.createdBy == null ? null : (nomDe(n.createdBy) || (/^\d+$/.test(String(n.createdBy)) ? 'Système' : String(n.createdBy))),
+        }));
     res.json({ success: true, notifications: liste });
 });
 

@@ -43,7 +43,6 @@ const PAGE_TITLES = {
   '/admin/generation': 'Génération (modèles)',
   '/admin/agenda': 'Agenda',
   '/admin/emails': 'Emails',
-  '/admin/devis-activite': 'Devis & activité du site',
   '/admin/profil': 'Mon profil',
   '/admin/octogo-ai': 'Génération IA',
 }

@@ -11,6 +11,10 @@ const TACHES = [
     { code: 'evaluation', libelle: 'Génération des évaluations', module: 8 },
     { code: 'analyse_resultats', libelle: 'Analyse des résultats', module: 8 },
     { code: 'recommandation', libelle: 'Recommandations de parcours', module: 6 },
+    // Points d'intégration préparés lors de l'audit (décembre 2026), sans écran ni
+    // appel de modèle pour l'instant : voir docs/ARCHITECTURE-IA.md.
+    { code: 'assistant_admin', libelle: 'Assistant administratif', module: 9 },
+    { code: 'analyse_besoins', libelle: 'Analyse des besoins de formation', module: 9 },
 ];
 
 // Les embeddings (recherche sémantique) utilisent un modèle d'un autre type.

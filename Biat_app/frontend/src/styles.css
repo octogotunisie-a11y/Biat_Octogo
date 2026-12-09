@@ -395,7 +395,6 @@ body {
   .page-title { font-size: 1.75rem; }
   .btn { width: 100%; justify-content: center; }
 }
-@import "tailwindcss";
 
 @theme inline {
   --color-navy: #0a1f44;

@@ -5,7 +5,7 @@ import {
   LayoutDashboard, FileText, Users, Layers, BookOpen, Sparkles,
   GraduationCap, CalendarDays, Mail, ClipboardList, BarChart3,
   Bell, Activity, UserCog, Settings, ChevronLeft, ChevronRight,
-  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, Receipt, UserPlus, Wallet, ListChecks
+  LogOut, X, Cpu, Library, Wand2, FileStack, ClipboardCheck, LineChart, Target, UserPlus, Wallet, ListChecks
 } from 'lucide-react'
 
 const C = {
@@ -72,7 +72,6 @@ const NAV_GROUPS = [
       { to: '/admin/notifications', label: 'Notifications', icon: Bell },
       { to: '/admin/emails', label: 'Emails', icon: Mail },
       { to: '/admin/activites', label: "Journal d'activité", icon: Activity },
-      { to: '/admin/devis-activite', label: 'Devis & activité du site', icon: Receipt },
     ],
   },
   {
@@ -283,7 +282,7 @@ const AdminSidebar = ({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) =>
           width, background: `linear-gradient(180deg, ${C.navyDark} 0%, ${C.navy} 100%)`,
           color: C.white,
           display: 'flex', flexDirection: 'column',
-          position: 'sticky', top: 0, height: '100vh',
+          top: 0, height: '100vh',
           flexShrink: 0, position: 'relative',
           transition: 'width .25s ease',
           zIndex: 100,

@@ -164,7 +164,7 @@ const Navbar = () => {
           {/* ===== LOGO BIAT ===== */}
           <NavLink to="/" style={S.logo} onClick={closeMenu} aria-label="BIAT Formation — Accueil">
             <img
-              src="/src/images/biat.png"
+              src="/biat.png"
               alt="BIAT"
               style={S.logoImg}
               onError={(e) => {
